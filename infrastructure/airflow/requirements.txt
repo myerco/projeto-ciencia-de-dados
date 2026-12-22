@@ -1,0 +1,6 @@
+# Dependências do pipeline ETL executado pelos workers do Airflow.
+# Versões alinhadas às constraints oficiais do Apache Airflow 3.4.1 (Python 3.12).
+apache-airflow==3.4.1
+numpy==2.5.5
+pandas==3.1.2
+psycopg[binary]==3.3.9

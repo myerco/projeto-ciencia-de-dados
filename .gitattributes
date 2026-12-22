@@ -1,0 +1,2 @@
+# Normaliza finais de linha no repositório para evitar diferenças entre Windows e Linux.
+* text=auto eol=lf

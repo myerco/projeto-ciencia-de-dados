@@ -1,0 +1,292 @@
+# =============================================================================
+# DataLab — ambiente local reproduzível com Docker Compose
+# =============================================================================
+# Serviços:
+#   - airflow-db .......... PostgreSQL de METADADOS do Airflow (não exposto no host)
+#   - redis ............... broker do Celery (não exposto no host)
+#   - airflow-* ........... Airflow 3.4.1 (API, scheduler, dag-processor, worker, triggerer, init)
+#   - students-db ......... PostgreSQL de DADOS DOS ALUNOS (separado do Airflow)
+#   - jupyter ............. JupyterLab de usuário único para uso local
+#
+# Segurança local: todas as portas publicadas usam 127.0.0.1. Este arquivo NÃO
+# deve ser usado como implantação de produção na internet. Para o ambiente
+# online com até 30 acadêmicos, consulte docs/infraestrutura-online.md.
+# =============================================================================
+
+name: datalab
+
+x-airflow-common: &airflow-common
+  build:
+    context: .
+    dockerfile: infrastructure/airflow/Dockerfile
+  image: datalab/airflow:3.4.1
+  environment: &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: CeleryExecutor
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg://${AIRFLOW_DB_USER}:${AIRFLOW_DB_PASSWORD:?Defina AIRFLOW_DB_PASSWORD no .env}@airflow-db:5432/${AIRFLOW_DB_NAME}
+    AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql+psycopg://${AIRFLOW_DB_USER}:${AIRFLOW_DB_PASSWORD:?Defina AIRFLOW_DB_PASSWORD no .env}@airflow-db:5432/${AIRFLOW_DB_NAME}
+    AIRFLOW__CELERY__BROKER_URL: redis://redis:6379/0
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY:?Defina AIRFLOW_FERNET_KEY no .env}
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: "http://airflow-apiserver:8080/execution/"
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?Defina AIRFLOW_JWT_SECRET no .env}
+    AIRFLOW__API_AUTH__JWT_ISSUER: datalab
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    # Banco dos alunos: dentro dos containers o host é o nome do serviço.
+    DATALAB_DB_HOST: students-db
+    DATALAB_DB_PORT: "5432"
+    DATALAB_DB_NAME: ${DATALAB_DB_NAME}
+    DATALAB_DB_USER: ${DATALAB_DB_USER}
+    DATALAB_DB_PASSWORD: ${DATALAB_DB_PASSWORD:?Defina DATALAB_DB_PASSWORD no .env}
+    DATALAB_DATA_DIR: /opt/airflow/data
+    # Código Python compartilhado, montado somente leitura em /opt/datalab.
+    PYTHONPATH: /opt/datalab
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./logs:/opt/airflow/logs
+    - ./config/airflow:/opt/airflow/config
+    - ./plugins:/opt/airflow/plugins
+    - ./data:/opt/airflow/data:ro
+    - ./src:/opt/datalab:ro
+  user: "${AIRFLOW_UID:-50000}:0"
+  depends_on: &airflow-common-depends-on
+    redis:
+      condition: service_healthy
+    airflow-db:
+      condition: service_healthy
+
+services:
+  # ---------------------------------------------------------------------------
+  # PostgreSQL de metadados do Airflow (separado do banco dos alunos)
+  # ---------------------------------------------------------------------------
+  airflow-db:
+    image: postgres:16.16-bookworm
+    environment:
+      POSTGRES_USER: ${AIRFLOW_DB_USER}
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD:?Defina AIRFLOW_DB_PASSWORD no .env}
+      POSTGRES_DB: ${AIRFLOW_DB_NAME}
+    volumes:
+      - airflow-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Broker de mensagens do Celery (rede interna apenas)
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7.2-bookworm
+    expose:
+      - "6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Airflow 3.4.1 — API Server (interface web e API REST)
+  # ---------------------------------------------------------------------------
+  airflow-apiserver:
+    <<: *airflow-common
+    command: api-server
+    ports:
+      - "127.0.0.1:${AIRFLOW_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  # ---------------------------------------------------------------------------
+  # Airflow — Scheduler
+  # ---------------------------------------------------------------------------
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type SchedulerJob --hostname \"$${HOSTNAME}\""]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  # ---------------------------------------------------------------------------
+  # Airflow — Dag Processor (lê e interpreta os arquivos em ./dags)
+  # ---------------------------------------------------------------------------
+  airflow-dag-processor:
+    <<: *airflow-common
+    command: dag-processor
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type DagProcessorJob --hostname \"$${HOSTNAME}\""]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  # ---------------------------------------------------------------------------
+  # Airflow — Worker (executa as tarefas; por isso acessa o banco dos alunos)
+  # ---------------------------------------------------------------------------
+  airflow-worker:
+    <<: *airflow-common
+    command: celery worker
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "celery --app airflow.providers.celery.executors.celery_executor.app inspect ping -d \"celery@$${HOSTNAME}\" || celery --app airflow.executors.celery_executor.app inspect ping -d \"celery@$${HOSTNAME}\"",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    environment:
+      <<: *airflow-common-env
+      # Encerramento gracioso do worker (ver documentação oficial da imagem).
+      DUMB_INIT_SETSID: "0"
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-apiserver:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+      students-db:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # Airflow — Triggerer (tarefas adiáveis/deferrable)
+  # ---------------------------------------------------------------------------
+  airflow-triggerer:
+    <<: *airflow-common
+    command: triggerer
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type TriggererJob --hostname \"$${HOSTNAME}\""]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  # ---------------------------------------------------------------------------
+  # Airflow — Inicialização (migra o banco de metadados e cria o admin)
+  # ---------------------------------------------------------------------------
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        set -e
+        echo "Airflow — inicializando banco de metadados e usuário administrador..."
+        mkdir -v -p /opt/airflow/{logs,dags,plugins,config}
+        echo "Versão do Airflow:"
+        /entrypoint airflow version
+        echo "Gerando airflow.cfg padrão (se ainda não existir)..."
+        /entrypoint airflow config list >/dev/null
+        echo "Ajustando permissões dos volumes para UID ${AIRFLOW_UID:-50000}..."
+        chown -R "${AIRFLOW_UID:-50000}:0" /opt/airflow/logs /opt/airflow/dags /opt/airflow/plugins /opt/airflow/config
+        echo "Inicialização concluída com sucesso."
+    environment:
+      <<: *airflow-common-env
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?Defina AIRFLOW_ADMIN_PASSWORD no .env}
+    user: "0:0"
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL de dados dos alunos (didático, com dados fictícios)
+  # ---------------------------------------------------------------------------
+  students-db:
+    image: postgres:16.16-bookworm
+    environment:
+      POSTGRES_USER: ${DATALAB_DB_USER}
+      POSTGRES_PASSWORD: ${DATALAB_DB_PASSWORD:?Defina DATALAB_DB_PASSWORD no .env}
+      POSTGRES_DB: ${DATALAB_DB_NAME}
+    ports:
+      # Apenas loopback: permite rodar scripts/testes no host sem expor o banco.
+      - "127.0.0.1:${DATALAB_DB_HOST_PORT:-5433}:5432"
+    volumes:
+      - students-db-data:/var/lib/postgresql/data
+      - ./sql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # JupyterLab local (USUÁRIO ÚNICO). Para a turma online usar JupyterHub.
+  # ---------------------------------------------------------------------------
+  jupyter:
+    build:
+      context: .
+      dockerfile: infrastructure/jupyter/Dockerfile
+    image: datalab/jupyter:2026-12-15
+    environment:
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN:?Defina JUPYTER_TOKEN no .env}
+      DATALAB_DB_HOST: students-db
+      DATALAB_DB_PORT: "5432"
+      DATALAB_DB_NAME: ${DATALAB_DB_NAME}
+      DATALAB_DB_USER: ${DATALAB_DB_USER}
+      DATALAB_DB_PASSWORD: ${DATALAB_DB_PASSWORD:?Defina DATALAB_DB_PASSWORD no .env}
+      DATALAB_DATA_DIR: /home/jovyan/work/data
+      PYTHONPATH: /opt/datalab
+    command: start-notebook.py --ServerApp.root_dir=/home/jovyan/work
+    ports:
+      - "127.0.0.1:${JUPYTER_PORT:-8888}:8888"
+    volumes:
+      - ./notebooks:/home/jovyan/work/notebooks
+      - ./data:/home/jovyan/work/data
+      - ./sql:/home/jovyan/work/sql:ro
+      - ./src:/opt/datalab:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8888/login', timeout=5)",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      students-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  airflow-db-data:
+  students-db-data:

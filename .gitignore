@@ -1,0 +1,30 @@
+# Segredos e configuração local: nunca versionar o .env real.
+.env
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Docker / Airflow (gerados em tempo de execução)
+logs/*
+!logs/.gitkeep
+config/airflow/airflow.cfg
+config/airflow/webserver_config.py
+plugins/*
+!plugins/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Sistema operacional / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

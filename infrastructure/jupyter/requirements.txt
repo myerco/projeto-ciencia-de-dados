@@ -1,0 +1,10 @@
+# Bibliotecas de Ciência de Dados para os notebooks dos alunos.
+# A imagem base (scipy-notebook de 2026-12-15) usa Python 3.14.
+numpy==2.5.5
+pandas==3.1.2
+scipy==1.18.1
+matplotlib==3.11.2
+scikit-learn==1.10.0
+joblib==1.6.0
+threadpoolctl==3.8.0
+psycopg[binary]==3.3.10
