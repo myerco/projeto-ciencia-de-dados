@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Ilustração abstrata de dados, gráficos e rede de conhecimento">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d171d"/>
+      <stop offset=".55" stop-color="#162a33"/>
+      <stop offset="1" stop-color="#26464f"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#57c7b8"/>
+      <stop offset="1" stop-color="#e9c46a"/>
+    </linearGradient>
+    <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#57c7b8" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#57c7b8" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glowTeal" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#57c7b8" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#57c7b8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowGold" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#e9c46a" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#e9c46a" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="56" height="56" patternUnits="userSpaceOnUse">
+      <path d="M56 0H0V56" fill="none" stroke="#bfe9e4" stroke-opacity=".06" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1600" height="600" fill="url(#bg)"/>
+  <rect width="1600" height="600" fill="url(#grid)"/>
+
+  <!-- Brilhos e anéis decorativos -->
+  <circle cx="1210" cy="250" r="330" fill="url(#glowTeal)"/>
+  <circle cx="1420" cy="470" r="230" fill="url(#glowGold)"/>
+  <circle cx="1170" cy="260" r="250" fill="none" stroke="#bfe9e4" stroke-opacity=".1" stroke-width="2"/>
+  <circle cx="1170" cy="260" r="190" fill="none" stroke="#bfe9e4" stroke-opacity=".16" stroke-width="2" stroke-dasharray="4 12"/>
+  <circle cx="1170" cy="260" r="120" fill="none" stroke="#e9c46a" stroke-opacity=".14" stroke-width="2"/>
+
+  <!-- Rede de pontos (grafo de conhecimento) -->
+  <g stroke="#bfe9e4" stroke-opacity=".22" stroke-width="1.5" fill="none">
+    <path d="M1010 96L1090 62L1175 104L1260 68L1345 116"/>
+    <path d="M1090 62L1125 150L1175 104"/>
+    <path d="M1260 68L1230 158L1345 116"/>
+  </g>
+  <g fill="#57c7b8">
+    <circle cx="1010" cy="96" r="5"/>
+    <circle cx="1090" cy="62" r="7"/>
+    <circle cx="1175" cy="104" r="6"/>
+    <circle cx="1260" cy="68" r="8" fill="#e9c46a"/>
+    <circle cx="1345" cy="116" r="5"/>
+  </g>
+  <g fill="#e9c46a" fill-opacity=".8">
+    <circle cx="1125" cy="150" r="4"/>
+    <circle cx="1230" cy="158" r="4"/>
+  </g>
+
+  <!-- Painel de gráfico -->
+  <rect x="720" y="158" width="760" height="322" rx="22" fill="#0a1419" fill-opacity=".6" stroke="#d5f2ef" stroke-opacity=".14" stroke-width="2"/>
+  <g stroke="#ffffff" stroke-opacity=".07" stroke-width="1">
+    <path d="M762 220H1438"/>
+    <path d="M762 286H1438"/>
+    <path d="M762 352H1438"/>
+    <path d="M762 418H1438"/>
+  </g>
+  <g stroke="#ffffff" stroke-opacity=".06" stroke-width="1">
+    <path d="M860 186V446"/>
+    <path d="M1000 186V446"/>
+    <path d="M1140 186V446"/>
+    <path d="M1280 186V446"/>
+    <path d="M1420 186V446"/>
+  </g>
+
+  <!-- Área e linha do gráfico -->
+  <path d="M770 414C820 396 852 408 892 362C934 314 970 340 1018 310C1062 282 1098 316 1142 274C1188 230 1228 262 1272 226C1316 190 1352 208 1390 188C1422 172 1444 176 1462 162L1462 440L770 440Z" fill="url(#area)"/>
+  <path d="M770 414C820 396 852 408 892 362C934 314 970 340 1018 310C1062 282 1098 316 1142 274C1188 230 1228 262 1272 226C1316 190 1352 208 1390 188C1422 172 1444 176 1462 162" fill="none" stroke="url(#line)" stroke-width="5" stroke-linecap="round"/>
+  <path d="M1142 274V440" stroke="#e9c46a" stroke-opacity=".4" stroke-width="2" stroke-dasharray="5 7"/>
+  <g fill="#0d171d" stroke="#e9c46a" stroke-width="4">
+    <circle cx="892" cy="362" r="7"/>
+    <circle cx="1018" cy="310" r="7"/>
+    <circle cx="1142" cy="274" r="8"/>
+    <circle cx="1272" cy="226" r="7"/>
+    <circle cx="1390" cy="188" r="7"/>
+  </g>
+  <g fill="#bfe9e4" fill-opacity=".75">
+    <circle cx="812" cy="400" r="3"/>
+    <circle cx="960" cy="334" r="3"/>
+    <circle cx="1210" cy="248" r="3"/>
+    <circle cx="1330" cy="202" r="3"/>
+    <circle cx="1450" cy="170" r="3"/>
+  </g>
+
+  <!-- Barras de dados -->
+  <g>
+    <rect x="1278" y="506" width="26" height="46" rx="7" fill="#57c7b8" fill-opacity=".55"/>
+    <rect x="1318" y="486" width="26" height="66" rx="7" fill="#57c7b8" fill-opacity=".72"/>
+    <rect x="1358" y="464" width="26" height="88" rx="7" fill="#57c7b8" fill-opacity=".88"/>
+    <rect x="1398" y="492" width="26" height="60" rx="7" fill="#e9c46a" fill-opacity=".8"/>
+    <rect x="1438" y="474" width="26" height="78" rx="7" fill="#e9c46a" fill-opacity=".95"/>
+  </g>
+
+  <!-- Cartões flutuantes -->
+  <g transform="translate(1348 104)">
+    <rect width="132" height="54" rx="12" fill="#ffffff" fill-opacity=".08" stroke="#ffffff" stroke-opacity=".16"/>
+    <circle cx="24" cy="27" r="9" fill="#57c7b8" fill-opacity=".85"/>
+    <rect x="42" y="17" width="58" height="7" rx="3.5" fill="#ffffff" fill-opacity=".55"/>
+    <rect x="42" y="31" width="38" height="6" rx="3" fill="#ffffff" fill-opacity=".28"/>
+  </g>
+  <g transform="translate(820 74)">
+    <rect width="150" height="48" rx="12" fill="#ffffff" fill-opacity=".07" stroke="#ffffff" stroke-opacity=".14"/>
+    <path d="M18 32L36 20L52 27L72 13" fill="none" stroke="#e9c46a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="72" cy="13" r="4" fill="#e9c46a"/>
+    <rect x="90" y="16" width="42" height="6" rx="3" fill="#ffffff" fill-opacity=".45"/>
+    <rect x="90" y="28" width="28" height="5" rx="2.5" fill="#ffffff" fill-opacity=".24"/>
+  </g>
+
+  <!-- Partículas -->
+  <g fill="#bfe9e4" fill-opacity=".35">
+    <circle cx="670" cy="110" r="2.5"/>
+    <circle cx="710" cy="520" r="2"/>
+    <circle cx="1520" cy="230" r="2.5"/>
+    <circle cx="1560" cy="380" r="2"/>
+    <circle cx="940" cy="548" r="2"/>
+  </g>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="DataLab">
+  <defs>
+    <linearGradient id="bars" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#2f7d95"/>
+      <stop offset="1" stop-color="#57c7b8"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#2f3437"/>
+  <rect x="5" y="5" width="54" height="54" rx="11" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="1.5"/>
+  <path d="M18 46V33M27 46V24M36 46V37M45 46V29" stroke="url(#bars)" stroke-width="5" stroke-linecap="round"/>
+  <path d="M17 28L27 21L36 31L46 17" fill="none" stroke="#e9c46a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="46" cy="17" r="3.2" fill="#e9c46a"/>
+</svg>

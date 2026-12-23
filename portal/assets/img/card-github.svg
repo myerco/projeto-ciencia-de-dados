@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Grafo de ramificações do Git e terminal de código">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14191e"/>
+      <stop offset="1" stop-color="#27353f"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0c96a"/>
+      <stop offset="1" stop-color="#d4a017"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#d5f2ef" stroke-opacity=".06"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="420" fill="url(#bg)"/>
+  <rect width="800" height="420" fill="url(#grid)"/>
+  <circle cx="660" cy="90" r="150" fill="#57c7b8" fill-opacity=".1"/>
+  <circle cx="120" cy="340" r="130" fill="#e9c46a" fill-opacity=".08"/>
+
+  <!-- Grafo de branches -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M110 268H356" stroke="#bfe9e4" stroke-opacity=".7" stroke-width="5"/>
+    <path d="M230 268C288 268 286 154 344 154H426" stroke="#57c7b8" stroke-width="5"/>
+    <path d="M426 154C486 154 476 236 534 236H612" stroke="#e9c46a" stroke-width="5"/>
+    <path d="M356 268C420 268 432 352 500 352H612" stroke="#57c7b8" stroke-opacity=".55" stroke-width="5" stroke-dasharray="2 12"/>
+  </g>
+  <g>
+    <circle cx="110" cy="268" r="15" fill="#0e151a" stroke="#bfe9e4" stroke-width="5"/>
+    <circle cx="230" cy="268" r="15" fill="#0e151a" stroke="#bfe9e4" stroke-width="5"/>
+    <circle cx="344" cy="154" r="15" fill="#0e151a" stroke="#57c7b8" stroke-width="5"/>
+    <circle cx="426" cy="154" r="15" fill="#57c7b8"/>
+    <circle cx="534" cy="236" r="15" fill="#0e151a" stroke="#e9c46a" stroke-width="5"/>
+    <circle cx="356" cy="268" r="15" fill="#57c7b8"/>
+    <circle cx="612" cy="236" r="15" fill="url(#gold)"/>
+    <circle cx="500" cy="352" r="12" fill="#0e151a" stroke="#57c7b8" stroke-opacity=".7" stroke-width="4"/>
+    <circle cx="612" cy="352" r="12" fill="#0e151a" stroke="#57c7b8" stroke-opacity=".7" stroke-width="4"/>
+  </g>
+
+  <!-- Cartão de terminal -->
+  <rect x="458" y="64" width="272" height="148" rx="16" fill="#081116" fill-opacity=".55"/>
+  <rect x="450" y="56" width="272" height="148" rx="16" fill="#0c161b" stroke="#bfe9e4" stroke-opacity=".18" stroke-width="2"/>
+  <rect x="450" y="56" width="272" height="34" rx="16" fill="#13242c"/>
+  <rect x="450" y="74" width="272" height="16" fill="#13242c"/>
+  <circle cx="474" cy="73" r="4.5" fill="#e76f51"/>
+  <circle cx="490" cy="73" r="4.5" fill="#e9c46a"/>
+  <circle cx="506" cy="73" r="4.5" fill="#57c7b8"/>
+  <g font-family="Consolas, Monaco, monospace" font-size="16" font-weight="600">
+    <text x="472" y="122" fill="#57c7b8">$</text>
+    <text x="490" y="122" fill="#dbe7eb">git add .</text>
+    <text x="472" y="150" fill="#57c7b8">$</text>
+    <text x="490" y="150" fill="#dbe7eb">git commit -m</text>
+    <text x="472" y="178" fill="#57c7b8">$</text>
+    <text x="490" y="178" fill="#e9c46a">git push origin main</text>
+  </g>
+
+  <!-- Etiquetas -->
+  <g transform="translate(92 96)">
+    <rect width="132" height="36" rx="18" fill="#ffffff" fill-opacity=".08" stroke="#ffffff" stroke-opacity=".16"/>
+    <circle cx="21" cy="18" r="6" fill="#57c7b8"/>
+    <rect x="38" y="14" width="72" height="8" rx="4" fill="#ffffff" fill-opacity=".45"/>
+  </g>
+  <g transform="translate(106 336)">
+    <rect width="154" height="38" rx="19" fill="#ffffff" fill-opacity=".08" stroke="#ffffff" stroke-opacity=".16"/>
+    <circle cx="21" cy="19" r="6" fill="#e9c46a"/>
+    <rect x="38" y="15" width="94" height="8" rx="4" fill="#ffffff" fill-opacity=".45"/>
+  </g>
+</svg>

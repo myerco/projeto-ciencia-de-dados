@@ -17,7 +17,8 @@ Este documento descreve os controles de segurança adotados no ambiente local, o
 
 | Controle | Implementação |
 | --- | --- |
-| Exposição de rede | Portas publicadas apenas em `127.0.0.1` (`8080`, `8888`, `5433`). O banco de metadados e o Redis não publicam portas. |
+| Exposição de rede | Portas publicadas apenas em `127.0.0.1` (`8000`, `8080`, `8888`, `5433`). O banco de metadados e o Redis não publicam portas. |
+| Portal estático | `portal` usa Nginx oficial com CSP restritiva e cabeçalhos de segurança, sem backend, sem formulários, sem segredos e sem assets/CDNs de terceiros. |
 | Separação de bancos | `airflow-db` e `students-db` são containers distintos, com volumes e credenciais distintas. O pacote `datalab` só conhece o banco dos alunos. |
 | Credenciais | `scripts/bootstrap_env.py` gera senhas, chave Fernet, segredo JWT e token do Jupyter com `secrets`; o `.env` é ignorado pelo Git e tem permissão restrita em POSIX. |
 | Usuário do Jupyter | O container do Jupyter executa como `jovyan` (não-root). O script de bootstrap não habilita `sudo` no Jupyter. |
@@ -32,7 +33,8 @@ Este documento descreve os controles de segurança adotados no ambiente local, o
 
 O `compose.yaml` é destinado a **desenvolvimento e uso local**. Ele **não** oferece:
 
-- HTTPS/TLS: o tráfego local do Airflow e do Jupyter é HTTP;
+- HTTPS/TLS: o tráfego local do portal, do Airflow e do Jupyter é HTTP;
+- autenticação no portal local: a página não pede login (por isso escuta apenas em `127.0.0.1` e não contém segredos);
 - autenticação centralizada (SSO/LDAP/OAuth);
 - isolamento entre acadêmicos: o JupyterLab é um servidor único com um único token;
 - cotas de CPU, memória ou disco por usuário;

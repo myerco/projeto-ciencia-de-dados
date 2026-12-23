@@ -39,6 +39,7 @@ docker compose up -d --build
 | `DATALAB_DB_USER` | `datalab` | `students-db`, Airflow, Jupyter | Usuário do banco dos alunos. |
 | `DATALAB_DB_PASSWORD` | aleatório | `students-db`, Airflow, Jupyter | Senha do banco dos alunos. |
 | `DATALAB_DB_NAME` | `datalab` | `students-db`, Airflow, Jupyter | Nome do banco dos alunos. |
+| `PORTAL_PORT` | `8000` | Compose | Porta local do portal estático (publicada em `127.0.0.1`). Se alterar, ajuste os links em `portal/index.html`. |
 | `JUPYTER_PORT` | `8888` | Compose | Porta local do JupyterLab (publicada em `127.0.0.1`). |
 | `JUPYTER_TOKEN` | aleatório | Jupyter | Token de acesso ao JupyterLab local. |
 
@@ -52,6 +53,7 @@ Variáveis internas adicionais definidas diretamente no `compose.yaml`:
 
 | Porta no host | Serviço | Endereço de bind | Como alterar |
 | --- | --- | --- | --- |
+| `8000` | Portal (página inicial) | `127.0.0.1` | `PORTAL_PORT` no `.env` (ajuste também os links em `portal/index.html`) |
 | `8080` | Airflow | `127.0.0.1` | `AIRFLOW_PORT` no `.env` |
 | `8888` | JupyterLab | `127.0.0.1` | `JUPYTER_PORT` no `.env` |
 | `5433` | PostgreSQL dos alunos | `127.0.0.1` | `DATALAB_DB_HOST_PORT` no `.env` (ajuste também `DATALAB_DB_PORT`) |
@@ -111,7 +113,8 @@ No Docker Desktop (Windows/macOS), ajuste esses limites em **Settings → Resour
 | `airflow-apiserver` reinicia | `docker compose logs airflow-apiserver`; aguarde o `airflow-init` e confirme `docker compose ps`. |
 | DAG não aparece na interface | `docker compose exec airflow-scheduler airflow dags list-import-errors`; confirme `PYTHONPATH` e os logs do `airflow-dag-processor`. |
 | Erro de conexão no notebook | Verifique se `students-db` está saudável e se o ETL já foi executado (`docker compose exec students-db psql ...`). |
-| Porta já em uso | Altere `AIRFLOW_PORT`, `JUPYTER_PORT` ou `DATALAB_DB_HOST_PORT` no `.env` e recrie os containers. |
+| Porta já em uso | Altere `PORTAL_PORT`, `AIRFLOW_PORT`, `JUPYTER_PORT` ou `DATALAB_DB_HOST_PORT` no `.env` e recrie os containers. |
+| Portal abre, mas os botões do JupyterLab/Airflow não funcionam | Os links usam as portas padrão (`8888` e `8080`). Se você alterou as portas no `.env`, ajuste os links em `portal/index.html` e recarregue a página. |
 | Jupyter pede token e o token não funciona | Copie novamente `JUPYTER_TOKEN` do `.env` e acesse `http://localhost:8888/lab?token=<TOKEN>`. |
 | `docker compose` reclama de variável não definida | Gere o `.env` com `python scripts/bootstrap_env.py` ou copie `.env.example` para `.env` e preencha os valores. |
 | `docker compose down -v` apagou os dados | Comportamento esperado: os volumes foram removidos. Suba novamente com `docker compose up -d --build`. |

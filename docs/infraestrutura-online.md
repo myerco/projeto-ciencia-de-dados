@@ -56,7 +56,8 @@ flowchart TB
 1. **Proxy reverso** (Traefik, Caddy ou Nginx):
    - termina TLS com certificados válidos (ACME/Let's Encrypt ou certificado institucional);
    - redireciona HTTP para HTTPS, envia HSTS e cabeçalhos de segurança;
-   - publica somente o JupyterHub; não publica Airflow, bancos, Redis nem Docker API.
+   - publica somente o JupyterHub; não publica Airflow, bancos, Redis nem Docker API;
+   - o portal estático (`portal/`) pode ser servido como página inicial no mesmo domínio, atrás da autenticação; no ambiente online, os links devem apontar para o JupyterHub/domínio institucional e nunca para portas administrativas internas.
 2. **JupyterHub**:
    - autenticação via OAuth2/OIDC/SAML/LDAP institucional, com MFA quando disponível;
    - autorização restrita à turma/professores (allowlist de usuários/grupos);
@@ -121,7 +122,7 @@ Os valores são um ponto de partida para teste de carga, não uma garantia. Meç
 
 1. Provisionar VM Linux dedicada com Docker e JupyterHub.
 2. Publicar a imagem `datalab/jupyter` em registro institucional com tag imutável.
-3. Configurar autenticação institucional, proxy reverso com TLS e allowlist da turma.
+3. Configurar autenticação institucional, proxy reverso com TLS, allowlist da turma e, se desejado, o portal estático como página inicial autenticada.
 4. Configurar DockerSpawner com limites, volumes individuais, conteúdo do curso somente leitura e culler.
 5. Criar banco PostgreSQL dos alunos com credenciais/schemas individuais.
 6. Configurar backups, logs e alertas.

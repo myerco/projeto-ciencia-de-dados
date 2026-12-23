@@ -6,11 +6,12 @@ Bem-vindo(a) ao **DataLab**! Este laboratório reúne, em containers Docker, um 
 
 O professor informará o endereço do ambiente e o token de acesso. No uso local, os endereços são:
 
+- **Portal (página inicial):** <http://localhost:8000> — reúne os links de todas as ferramentas, uma trilha sugerida e a documentação.
 - **JupyterLab:** <http://localhost:8888/lab> — informe o token ou abra `http://localhost:8888/lab?token=<TOKEN>`.
 - **Airflow (para observar as DAGs):** <http://localhost:8080> — use usuário e senha fornecidos pelo professor.
 - **PostgreSQL dos alunos:** `localhost:5433`, banco `datalab`, usuário `datalab` (senha fornecida pelo professor).
 
-> **Não compartilhe seu token nem suas credenciais.** No ambiente local, o JupyterLab é de usuário único; no ambiente online, cada acadêmico terá seu próprio ambiente por meio do JupyterHub.
+> **Não compartilhe seu token nem suas credenciais.** O portal não pede login e não contém senhas; ele apenas aponta para os serviços locais. No ambiente local, o JupyterLab é de usuário único; no ambiente online, cada acadêmico terá seu próprio ambiente por meio do JupyterHub.
 
 ## 2. Conhecendo o JupyterLab
 

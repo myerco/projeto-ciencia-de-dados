@@ -1,6 +1,6 @@
 # DataLab — Laboratório de Ciência de Dados
 
-Ambiente acadêmico reproduzível para o ensino de **Ciência de Dados** e **Engenharia de Dados** em cursos de graduação. O projeto sobe, com um único `docker compose up`, um Airflow com PostgreSQL de metadados próprio, um PostgreSQL separado para os dados dos alunos, um Redis interno e um JupyterLab com as principais bibliotecas Python da área.
+Ambiente acadêmico reproduzível para o ensino de **Ciência de Dados** e **Engenharia de Dados** em cursos de graduação. O projeto sobe, com um único `docker compose up`, um Airflow com PostgreSQL de metadados próprio, um PostgreSQL separado para os dados dos alunos, um Redis interno, um JupyterLab com as principais bibliotecas Python da área e um portal estático que reúne os links das ferramentas.
 
 Os exemplos usam **dados acadêmicos fictícios e anonimizados** (códigos como `EST-0001`). Nenhum dado pessoal real de estudante deve ser inserido neste ambiente.
 
@@ -9,6 +9,7 @@ Os exemplos usam **dados acadêmicos fictícios e anonimizados** (códigos como 
 - **Apache Airflow 3.4.1** (CeleryExecutor) com DAG didática `datalab_etl_pipeline` usando a TaskFlow API.
 - **Dois PostgreSQLs independentes**: metadados do Airflow e dados dos alunos (containers, volumes e credenciais distintos).
 - **JupyterLab** com Python 3.14, Pandas, NumPy, Matplotlib, Scikit-learn, SciPy e Psycopg.
+- **Portal estático** (`http://localhost:8000`) com página inicial, cartões de acesso às ferramentas, trilha sugerida e links para a documentação, inspirado na estética do [CafeGeek](https://cafegeek.eti.br/).
 - **Pacote Python `datalab`** com ETL separado em extração, transformação e carga idempotente, SQL parametrizado e configuração por variáveis de ambiente.
 - **Notebook funcional** com análise exploratória, visualizações, classificação com regressão logística e consulta ao PostgreSQL.
 - **Testes automatizados** (unitários, integração com PostgreSQL real e execução do notebook) e workflow de **GitHub Actions**.
@@ -33,8 +34,10 @@ flowchart LR
         REDIS[("redis\nbroker interno")]
         SDB[("students-db\nPostgreSQL dos alunos :5432")]
         JUP["jupyter\nJupyterLab :8888"]
+        PORTAL["portal\nPágina inicial :8000"]
     end
 
+    U -->|"http://localhost:8000"| PORTAL
     U -->|"http://localhost:8080"| API
     U -->|"http://localhost:8888"| JUP
     U -.->|"opcional: localhost:5433"| SDB
@@ -53,6 +56,7 @@ flowchart LR
 - O **banco de metadados do Airflow** (`airflow-db`) não é exposto no host e não é acessado pelo código didático.
 - O **banco dos alunos** (`students-db`) é acessado pelo worker do Airflow e pelo JupyterLab pela rede interna do Compose; opcionalmente, fica disponível no host em `127.0.0.1:5433` para scripts e ferramentas de banco.
 - O **JupyterLab local é de usuário único**. Ele serve para desenvolvimento e aulas presenciais/locais; **não** deve ser compartilhado por vários acadêmicos simultaneamente. O plano para o ambiente online com até 30 acadêmicos está em [`docs/infraestrutura-online.md`](docs/infraestrutura-online.md).
+- O **portal** (`portal/`) é uma página estática servida por Nginx, sem segredos e sem CDNs externos. Ele apenas reúne links para os serviços locais; não faz proxy nem expõe o Airflow, o JupyterLab ou os bancos.
 
 Mais detalhes em [`docs/arquitetura.md`](docs/arquitetura.md).
 
@@ -61,14 +65,14 @@ Mais detalhes em [`docs/arquitetura.md`](docs/arquitetura.md).
 - Docker Engine ou Docker Desktop com Docker Compose v2 (`docker compose version`).
 - Python 3.12 ou superior no host (apenas para executar `scripts/bootstrap_env.py`, os testes e o ETL fora dos containers). O ambiente Docker não depende do Python do host.
 - Recomendado: 8 GB de RAM disponíveis para o Docker e 10 GB de espaço em disco livre.
-- Portas locais livres: `8080` (Airflow), `8888` (JupyterLab) e `5433` (PostgreSQL dos alunos). Todas podem ser alteradas no `.env`.
+- Portas locais livres: `8000` (portal), `8080` (Airflow), `8888` (JupyterLab) e `5433` (PostgreSQL dos alunos). Todas podem ser alteradas no `.env`.
 
 ## Início rápido
 
 ### 1. Clonar o repositório
 
 ```bash
-git clone <URL_DO_REPOSITORIO> datalab
+git clone https://github.com/myerco/projeto-ciencia-de-dados.git datalab
 cd datalab
 ```
 
@@ -115,9 +119,12 @@ grep -E '^(AIRFLOW_ADMIN_USER|AIRFLOW_ADMIN_PASSWORD|JUPYTER_TOKEN)=' .env
 
 | Serviço | URL | Credenciais |
 | --- | --- | --- |
+| **Portal (página inicial)** | <http://localhost:8000> | Sem login (apenas loopback); não contém segredos |
 | Airflow | <http://localhost:8080> | `AIRFLOW_ADMIN_USER` / `AIRFLOW_ADMIN_PASSWORD` do `.env` |
 | JupyterLab | <http://localhost:8888/lab> | token `JUPYTER_TOKEN` do `.env` (use `http://localhost:8888/lab?token=<TOKEN>`) |
 | PostgreSQL dos alunos | `localhost:5433` | `DATALAB_DB_USER` / `DATALAB_DB_PASSWORD` do `.env`, banco `DATALAB_DB_NAME` |
+
+O portal em <http://localhost:8000> é o ponto de entrada recomendado para os alunos: reúne os links do JupyterLab, do Airflow, do notebook principal, do banco dos alunos, da documentação e do repositório, além de uma trilha sugerida com os comandos iniciais. Os links usam as portas padrão; se você alterar `JUPYTER_PORT`, `AIRFLOW_PORT` ou `PORTAL_PORT` no `.env`, ajuste os links em `portal/index.html`.
 
 ### 6. Executar o pipeline ETL no Airflow
 
@@ -171,6 +178,7 @@ docker compose exec students-db psql -U datalab -d datalab \
 | `redis` | `redis:7.2-bookworm` | — | Broker do Celery (rede interna) |
 | `students-db` | `postgres:16.16-bookworm` | `127.0.0.1:5433` | Dados dos alunos |
 | `jupyter` | build `datalab/jupyter:2026-12-15` | `127.0.0.1:8888` | JupyterLab local (usuário único) |
+| `portal` | `nginx:1.30.9-alpine` | `127.0.0.1:8000` | Página inicial estática (sem segredos) |
 
 Todas as portas publicadas usam o loopback `127.0.0.1`, ou seja, não ficam acessíveis diretamente por outras máquinas da rede. Isso é adequado para o uso local, mas **não substitui** autenticação, proxy reverso, TLS e isolamento por usuário no ambiente online.
 
@@ -186,8 +194,10 @@ Todas as portas publicadas usam o loopback `127.0.0.1`, ou seja, não ficam aces
 ├── docs/                         # Documentação em português
 ├── infrastructure/
 │   ├── airflow/                  # Dockerfile e dependências do Airflow
-│   └── jupyter/                  # Dockerfile e dependências do JupyterLab
+│   ├── jupyter/                  # Dockerfile e dependências do JupyterLab
+│   └── portal/                   # Configuração do Nginx do portal
 ├── notebooks/                    # Notebooks didáticos
+├── portal/                       # Página inicial estática (HTML, CSS, JS e SVGs próprios)
 ├── scripts/                      # Bootstrap, geração de dados fictícios e ETL no host
 ├── sql/
 │   ├── init/                     # Scripts executados na criação do banco dos alunos
@@ -204,6 +214,7 @@ docker compose ps
 docker compose logs -f airflow-scheduler
 docker compose logs -f airflow-worker
 docker compose logs -f jupyter
+docker compose logs -f portal
 
 # Parar sem apagar dados
 docker compose down
@@ -261,7 +272,7 @@ O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) executa:
 - **quality**: instalação das dependências, Ruff, testes unitários, geração do `.env` e validação do `compose.yaml` com `docker compose config`;
 - **integration**: PostgreSQL 16.16 como serviço, execução do ETL duas vezes (idempotência), testes de integração e execução do notebook com `nbclient`.
 
-A validação completa com o Docker Compose (build das imagens, inicialização do Airflow, execução da DAG e acesso ao JupyterLab) é feita localmente e está descrita em [`docs/professor.md`](docs/professor.md). O CI não sobe o Airflow completo para manter o tempo de execução e o consumo de recursos adequados ao GitHub Actions.
+A validação completa com o Docker Compose (build das imagens, inicialização do Airflow, execução da DAG, acesso ao JupyterLab e ao portal) é feita localmente e está descrita em [`docs/professor.md`](docs/professor.md). O CI não sobe o Airflow completo para manter o tempo de execução e o consumo de recursos adequados ao GitHub Actions. O portal possui testes estáticos em `tests/test_portal.py` (links, assets locais, CSP, ausência de segredos e configuração do Nginx).
 
 ## Versões fixadas
 
@@ -271,6 +282,7 @@ A validação completa com o Docker Compose (build das imagens, inicialização 
 | PostgreSQL | `16.16-bookworm` | `compose.yaml` |
 | Redis | `7.2-bookworm` | `compose.yaml` |
 | Jupyter Docker Stacks (`scipy-notebook`) | `2026-12-15` | `infrastructure/jupyter/Dockerfile` |
+| Nginx (portal estático) | `1.30.9-alpine` | `compose.yaml` |
 | Pandas | `3.1.2` | `infrastructure/*/requirements.txt`, `requirements-dev.txt` |
 | NumPy | `2.5.5` | `infrastructure/*/requirements.txt`, `requirements-dev.txt` |
 | Matplotlib | `3.11.2` | `infrastructure/jupyter/requirements.txt`, `requirements-dev.txt` |
@@ -287,6 +299,7 @@ As versões do Airflow e das bibliotecas do ETL foram alinhadas às [constraints
 - [`docs/professor.md`](docs/professor.md) — roteiro de aula, operação do laboratório e avaliação.
 - [`docs/aluno.md`](docs/aluno.md) — guia de acesso, uso do JupyterLab, banco de dados e exercícios.
 - [`docs/seguranca.md`](docs/seguranca.md) — cuidados locais, limitações e checklist para o ambiente online.
+- [`docs/ferramentas.md`](docs/ferramentas.md) — ferramentas complementares e sequência sugerida para a disciplina.
 - [`docs/infraestrutura-online.md`](docs/infraestrutura-online.md) — arquitetura proposta para até 30 acadêmicos com JupyterHub.
 - [`data/README.md`](data/README.md) — dicionário dos dados fictícios.
 
@@ -294,5 +307,6 @@ As versões do Airflow e das bibliotecas do ETL foram alinhadas às [constraints
 
 - O `compose.yaml` é destinado a **desenvolvimento e uso local**. O próprio guia oficial do Airflow alerta que essa configuração não oferece garantias de segurança para produção.
 - O JupyterLab local é um único servidor com um único token; não oferece isolamento entre acadêmicos. Para a turma online, é obrigatório usar JupyterHub com ambientes individuais (DockerSpawner ou Kubernetes), conforme [`docs/infraestrutura-online.md`](docs/infraestrutura-online.md).
+- O portal é uma página estática sem autenticação, publicada apenas em `127.0.0.1`; no ambiente online, ele deve ficar atrás do proxy autenticado do JupyterHub ou ser publicado como página institucional sem links administrativos.
 - O Airflow e o JupyterLab não são publicados na internet por este projeto.
 - O modelo de classificação do notebook é estritamente didático e não deve orientar decisões reais sobre estudantes.

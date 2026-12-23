@@ -2,8 +2,9 @@
 
 ## Visão geral
 
-O DataLab é composto por containers independentes orquestrados pelo Docker Compose (`compose.yaml`), todos na mesma rede interna criada pelo projeto (`datalab_default`). Apenas três portas são publicadas no host, sempre no endereço de loopback `127.0.0.1`:
+O DataLab é composto por containers independentes orquestrados pelo Docker Compose (`compose.yaml`), todos na mesma rede interna criada pelo projeto (`datalab_default`). Apenas quatro portas são publicadas no host, sempre no endereço de loopback `127.0.0.1`:
 
+- `8000` — portal estático (página inicial com links das ferramentas);
 - `8080` — interface web/API do Airflow;
 - `8888` — JupyterLab local;
 - `5433` — PostgreSQL de dados dos alunos (opcional, para scripts e ferramentas no host).
@@ -27,8 +28,10 @@ flowchart TB
         AFDB["airflow-db\npostgres:16.16-bookworm\n(metadados)"]
         SDB["students-db\npostgres:16.16-bookworm\n(dados dos alunos)"]
         JUP["jupyter\ndatalab/jupyter:2026-12-15"]
+        PORTAL["portal\nnginx:1.30.9-alpine\n(página inicial estática)"]
     end
 
+    Browser -->|"127.0.0.1:8000"| PORTAL
     Browser -->|"127.0.0.1:8080"| API
     Browser -->|"127.0.0.1:8888"| JUP
     Browser -.->|"127.0.0.1:5433"| SDB
@@ -102,6 +105,17 @@ O código compartilhado fica em `src/datalab` e é montado como somente leitura 
   - `./src` → `/opt/datalab` (somente leitura; `PYTHONPATH=/opt/datalab`).
 - Depende do `students-db` saudável.
 
+### Portal estático (`portal`)
+
+- Imagem oficial `nginx:1.30.9-alpine`, sem build próprio.
+- Publica apenas `127.0.0.1:${PORTAL_PORT:-8000}:80`.
+- Monta `./portal` como somente leitura em `/usr/share/nginx/html` e `infrastructure/portal/nginx.conf` em `/etc/nginx/conf.d/default.conf`.
+- Não acessa bancos, não faz proxy do Airflow/JupyterLab e não recebe variáveis de ambiente com segredos.
+- A página (`portal/index.html`) é estática, com CSS, JavaScript e SVGs próprios; não carrega fontes, scripts, imagens ou rastreadores de terceiros.
+- Cabeçalhos de segurança no Nginx: `Content-Security-Policy` restritiva (`default-src 'self'`), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` e `server_tokens off`.
+- Os links para JupyterLab e Airflow usam as portas padrão do ambiente local; se as portas forem alteradas no `.env`, os links do HTML precisam ser ajustados.
+- O visual é inspirado na estética do [CafeGeek](https://cafegeek.eti.br/): tema claro, cabeçalho branco, hero escuro com sobreposição, cartões em três colunas, botões em cinza-ardósia e links em azul-petróleo.
+
 ## Fluxo de dados
 
 1. **Origem fictícia**: `data/raw/student_performance.csv` (120 registros, 60 estudantes em 2 semestres, 3 cursos). Pode ser regenerado por `scripts/generate_sample_data.py` com semente fixa.
@@ -132,6 +146,7 @@ O código compartilhado fica em `src/datalab` e é montado como somente leitura 
 | SQL parametrizado com Psycopg 3 | Evita injeção de SQL e dispensa ORM para um exemplo didático. |
 | Portas apenas em `127.0.0.1` | Reduz a exposição local; deixa explícito que o ambiente não foi projetado para acesso direto pela internet. |
 | Jupyter local de usuário único | Simplicidade para uso em sala de aula e desenvolvimento. O ambiente online usa JupyterHub com um ambiente por acadêmico (ver `docs/infraestrutura-online.md`). |
+| Portal estático em Nginx | Ponto de entrada único e didático sem adicionar backend, autenticação ou segredos; qualquer alteração de conteúdo é feita em arquivos versionados de `portal/`. |
 | Segredos somente em `.env` | Mantém credenciais fora do Git e do código; `.env.example` contém apenas marcadores. |
 | Dados fictícios com semente fixa | Reprodutibilidade e segurança (sem dados pessoais reais). |
 
@@ -149,5 +164,6 @@ Para reinicializar completamente o laboratório (por exemplo, no início de um s
 ## Limitações e evolução
 
 - Esta arquitetura é local e de usuário único no Jupyter. Não há proxy reverso, TLS, autenticação centralizada nem cotas por aluno.
+- O portal local não possui autenticação; ele é aceitável apenas porque escuta em `127.0.0.1` e não contém segredos. No ambiente online, deve ficar atrás do proxy autenticado.
 - O Airflow é administrativo e não deve ser exposto diretamente na internet.
 - A evolução para até 30 acadêmicos com ambientes individuais está descrita em [`infraestrutura-online.md`](infraestrutura-online.md) e ainda não está implementada neste repositório.

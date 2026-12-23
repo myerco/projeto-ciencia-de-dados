@@ -28,7 +28,7 @@ Este guia descreve como preparar, conduzir e avaliar o laboratório DataLab em a
      -c "SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE approved) AS aprovados FROM academic.student_performance;"
    ```
    Resultado esperado com a base padrão: `total = 120`, `aprovados = 67`.
-8. Abra o notebook no JupyterLab e execute todas as células para confirmar o funcionamento antes da aula.
+8. Abra o portal em <http://localhost:8000>, clique em **Abrir JupyterLab** e execute todas as células do notebook para confirmar o funcionamento antes da aula.
 
 > **Privacidade:** as credenciais ficam no `.env`. Distribua o token do Jupyter apenas aos participantes da atividade e não o publique em repositórios, mensagens públicas ou capturas de tela.
 
@@ -37,7 +37,7 @@ Este guia descreve como preparar, conduzir e avaliar o laboratório DataLab em a
 ### Encontro 1 — Ambiente reproduzível e Engenharia de Dados
 
 - Apresentar o problema: por que ambientes reproduzíveis importam em Ciência de Dados.
-- Mostrar a arquitetura: containers independentes, dois PostgreSQLs, Airflow, Redis e JupyterLab.
+- Mostrar o portal (<http://localhost:8000>) como ponto de entrada e a arquitetura: containers independentes, dois PostgreSQLs, Airflow, Redis, JupyterLab e portal estático.
 - Discutir o `compose.yaml`, variáveis de ambiente, volumes e portas em `127.0.0.1`.
 - Abrir o Airflow, apresentar DAG, tarefas, dependências e logs.
 - Disparar a DAG `datalab_etl_pipeline` e acompanhar `extract → transform → load → validate`.
@@ -80,6 +80,7 @@ docker compose ps
 docker compose logs -f airflow-scheduler
 docker compose logs -f airflow-worker
 docker compose logs -f jupyter
+docker compose logs -f portal
 
 # Disparar a DAG manualmente (requer DAG despausada)
 docker compose exec airflow-scheduler airflow dags unpause datalab_etl_pipeline
@@ -159,6 +160,7 @@ Durante a construção do projeto, o seguinte roteiro foi executado com Docker D
 - execução da DAG via `airflow dags test` e via `airflow dags trigger` (Celery worker), incluindo a execução agendada diária;
 - tabela `academic.student_performance` com 120 registros, 67 aprovados e média final 63,07, mantendo 120 registros após várias execuções;
 - acesso ao JupyterLab com token e execução do notebook dentro do container `jupyter`, com uso do banco dos alunos;
-- testes unitários, testes de integração com PostgreSQL e execução do notebook via `nbclient`.
+- portal servido em `127.0.0.1:8000`, com cabeçalhos de segurança, sem erros de console e sem requisições externas; auditoria Lighthouse com pontuação 100 em acessibilidade, boas práticas e SEO;
+- testes unitários, testes de integração com PostgreSQL, testes estáticos do portal e execução do notebook via `nbclient`.
 
 Consulte o README para os comandos de teste.

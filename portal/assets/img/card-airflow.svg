@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Grafo de tarefas de um pipeline de dados">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f1d24"/>
+      <stop offset="1" stop-color="#18414a"/>
+    </linearGradient>
+    <linearGradient id="nodeTeal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#57c7b8"/>
+      <stop offset="1" stop-color="#2f7d95"/>
+    </linearGradient>
+    <linearGradient id="nodeGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0c96a"/>
+      <stop offset="1" stop-color="#d4a017"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#d5f2ef" stroke-opacity=".06"/>
+    </pattern>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+  </defs>
+  <rect width="800" height="420" fill="url(#bg)"/>
+  <rect width="800" height="420" fill="url(#grid)"/>
+  <circle cx="650" cy="90" r="150" fill="#57c7b8" fill-opacity=".1"/>
+  <circle cx="130" cy="330" r="140" fill="#e9c46a" fill-opacity=".09"/>
+
+  <!-- Linhas de fluxo ao fundo -->
+  <g fill="none" stroke="#8fd8d0" stroke-opacity=".16" stroke-width="2" stroke-linecap="round">
+    <path d="M40 360C170 310 240 390 360 340C480 290 560 360 760 300"/>
+    <path d="M20 388C160 344 250 410 380 366C510 322 610 384 780 336"/>
+  </g>
+
+  <!-- Conexões da DAG -->
+  <g fill="none" stroke="#bfe9e4" stroke-opacity=".55" stroke-width="3" stroke-linecap="round">
+    <path d="M160 210C208 210 222 128 282 128"/>
+    <path d="M160 210C208 210 222 292 282 292"/>
+    <path d="M346 128C412 128 432 210 488 210"/>
+    <path d="M346 292C412 292 432 210 488 210"/>
+    <path d="M552 210H634"/>
+  </g>
+  <g fill="#bfe9e4" fill-opacity=".7">
+    <circle cx="240" cy="152" r="4"/>
+    <circle cx="240" cy="270" r="4"/>
+    <circle cx="424" cy="158" r="4"/>
+    <circle cx="424" cy="264" r="4"/>
+    <circle cx="594" cy="210" r="4"/>
+  </g>
+
+  <!-- Nós da DAG -->
+  <g filter="url(#soft)" opacity=".45">
+    <circle cx="120" cy="210" r="42" fill="#57c7b8"/>
+    <circle cx="314" cy="128" r="42" fill="#57c7b8"/>
+    <circle cx="314" cy="292" r="42" fill="#e9c46a"/>
+    <circle cx="520" cy="210" r="42" fill="#57c7b8"/>
+    <circle cx="672" cy="210" r="42" fill="#e9c46a"/>
+  </g>
+  <g>
+    <circle cx="120" cy="210" r="40" fill="#0c171c" stroke="#57c7b8" stroke-width="3"/>
+    <circle cx="314" cy="128" r="40" fill="#0c171c" stroke="#57c7b8" stroke-width="3"/>
+    <circle cx="314" cy="292" r="40" fill="#0c171c" stroke="#e9c46a" stroke-width="3"/>
+    <circle cx="520" cy="210" r="40" fill="#0c171c" stroke="#57c7b8" stroke-width="3"/>
+    <circle cx="672" cy="210" r="40" fill="url(#nodeGold)" stroke="#f6dd9a" stroke-width="2"/>
+  </g>
+
+  <!-- Ícones simplificados dentro dos nós -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M110 198L134 210L110 222V198Z" fill="#57c7b8" stroke="#57c7b8" stroke-width="2"/>
+    <path d="M300 120H328M300 128H328M300 136H320" stroke="#57c7b8" stroke-width="3.5"/>
+    <path d="M300 276H328L318 290V298H310V290L300 276Z" stroke="#e9c46a" stroke-width="3.5"/>
+    <ellipse cx="520" cy="198" rx="17" ry="6.5" stroke="#57c7b8" stroke-width="3"/>
+    <path d="M503 198V220C503 224.4 510.6 228 520 228C529.4 228 537 224.4 537 220V198M503 209C503 213.4 510.6 217 520 217C529.4 217 537 213.4 537 209" stroke="#57c7b8" stroke-width="3"/>
+    <path d="M659 210L668 219L686 200" stroke="#1c2b30" stroke-width="5"/>
+  </g>
+
+  <!-- Etiquetas flutuantes -->
+  <g transform="translate(64 78)">
+    <rect width="108" height="34" rx="17" fill="#ffffff" fill-opacity=".08" stroke="#ffffff" stroke-opacity=".16"/>
+    <circle cx="20" cy="17" r="5" fill="#57c7b8"/>
+    <rect x="34" y="13" width="56" height="8" rx="4" fill="#ffffff" fill-opacity=".45"/>
+  </g>
+  <g transform="translate(606 302)">
+    <rect width="126" height="38" rx="19" fill="#ffffff" fill-opacity=".08" stroke="#ffffff" stroke-opacity=".16"/>
+    <circle cx="21" cy="19" r="6" fill="#e9c46a"/>
+    <rect x="37" y="15" width="68" height="8" rx="4" fill="#ffffff" fill-opacity=".45"/>
+  </g>
+</svg>
