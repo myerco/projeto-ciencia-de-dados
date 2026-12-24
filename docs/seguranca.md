@@ -52,7 +52,7 @@ O próprio guia oficial do Airflow alerta que a configuração Docker Compose de
 
 - **Nunca** versione o `.env` nem `config/pgadmin/` (que contém `pgpass`), anexe-os em issues/PRs ou os inclua em imagens Docker.
 - Para adicionar variáveis novas a um `.env` existente sem trocar os segredos atuais: `python scripts/bootstrap_env.py --update`.
-- Para gerar novas credenciais locais: `python scripts/bootstrap_env.py --force` e recrie os containers/volumes conforme [`configuracao.md`](configuracao.md). A rotação sem apagar dados exige alterar as senhas também dentro dos bancos e do pgAdmin.
+- Para gerar novas credenciais locais: `python scripts/bootstrap_env.py --force` e recrie os containers/volumes conforme [`configuracao.md`](configuracao.md). A rotação sem apagar dados exige alterar as senhas também dentro dos bancos e do pgAdmin. No pgAdmin, alterar `PGADMIN_*_PASSWORD` no `.env` e rodar `docker compose up -d --force-recreate pgadmin pgadmin-users` sincroniza as senhas e desbloqueia as contas; faça isso apenas no ambiente local.
 - Se um segredo for exposto (captura de tela, commit, log), considere-o comprometido: rotacione imediatamente e verifique o histórico do Git.
 - Em produção, use um gerenciador de segredos (Docker Swarm secrets, Kubernetes Secrets com criptografia, Vault, AWS Secrets Manager etc.), nunca um arquivo `.env` no repositório.
 - Tokens do Jupyter e senhas do Airflow devem ser individuais no ambiente online; não compartilhe o token local com a turma.

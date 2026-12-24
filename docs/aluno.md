@@ -175,7 +175,7 @@ O `psql` pode não estar instalado na imagem do Jupyter; nesse caso, use Python 
 | A seção de banco do notebook mostra aviso | O ETL ainda não foi executado ou o banco está indisponível. Peça ao professor para executar a DAG `datalab_etl_pipeline`. |
 | `permission denied` ao escrever em `academic` | Comportamento esperado: o papel `datalab_student` é somente leitura em `academic`. Crie suas tabelas em `sandbox`. |
 | A conta de aluno não vê a conexão “DataLab — Aluno” no pgAdmin | Peça ao professor para executar `docker compose up -d pgadmin-users`; depois recarregue a página do pgAdmin. |
-| O pgAdmin não aceita o login do aluno | Confirme o e-mail e a senha de aluno fornecidos pelo professor (não use a conta do professor). |
+| O pgAdmin não aceita o login do aluno | Confirme o e-mail e a senha de aluno fornecidos pelo professor (não use a conta do professor). Se aparecer “Your account is locked”, peça ao professor para executar `docker compose up -d --force-recreate pgadmin-users`. |
 | O kernel reinicia ou fica lento | Feche kernels não utilizados no painel lateral do JupyterLab e tente novamente. |
 | `FileNotFoundError` para o CSV | Verifique se está executando o notebook a partir da pasta `notebooks/` e se o arquivo `data/raw/student_performance.csv` existe. |
 | Alterei um arquivo e a mudança não aparece | Confirme que salvou o arquivo e, se necessário, recarregue a página do JupyterLab. |

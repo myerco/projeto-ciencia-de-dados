@@ -146,6 +146,14 @@ grep -E '^(AIRFLOW_ADMIN_USER|AIRFLOW_ADMIN_PASSWORD|JUPYTER_TOKEN|PGADMIN_DEFAU
 
 O JupyterLab conecta como `datalab_student`; portanto, os notebooks conseguem ler `academic.student_performance` e criar tabelas em `sandbox`, mas não alterar os dados acadêmicos. As contas e permissões são provisionadas automaticamente pelos serviços `students-db-roles` e `pgadmin-users` a cada `docker compose up`.
 
+As senhas do pgAdmin também são sincronizadas com o `.env` pelo `pgadmin-users`, e as duas contas são desbloqueadas a cada execução desse serviço. Se você alterar `PGADMIN_DEFAULT_PASSWORD` ou `PGADMIN_STUDENT_PASSWORD` no `.env`, aplique com:
+
+```bash
+docker compose up -d --force-recreate pgadmin pgadmin-users
+```
+
+Se uma conta aparecer como bloqueada após tentativas incorretas, o mesmo comando a desbloqueia (o serviço é idempotente).
+
 O portal em <http://localhost:8000> é o ponto de entrada recomendado para os alunos: reúne os links do JupyterLab, do Airflow, do pgAdmin, do notebook principal, do banco dos alunos, da documentação e do repositório, além de uma trilha sugerida com os comandos iniciais. Os links usam as portas padrão; se você alterar `JUPYTER_PORT`, `PGADMIN_PORT`, `AIRFLOW_PORT` ou `PORTAL_PORT` no `.env`, ajuste os links em `portal/index.html`.
 
 ### 6. Executar o pipeline ETL no Airflow
@@ -202,7 +210,7 @@ docker compose exec students-db psql -U datalab -d datalab \
 | `students-db-roles` | build `datalab/airflow:3.4.1` | — | Serviço one-shot: cria/atualiza papéis, schema `sandbox` e grants |
 | `jupyter` | build `datalab/jupyter:2026-12-15` | `127.0.0.1:8888` | JupyterLab local (usuário único), conectado como `datalab_student` |
 | `pgadmin` | `dpage/pgadmin4:9.20` | `127.0.0.1:5050` | Interface visual do PostgreSQL dos alunos (professor e aluno) |
-| `pgadmin-users` | `dpage/pgadmin4:9.20` | — | Serviço one-shot: cria a conta não administrativa do aluno no pgAdmin |
+| `pgadmin-users` | `dpage/pgadmin4:9.20` | — | Serviço one-shot: sincroniza contas/senhas do pgAdmin com o `.env`, desbloqueia as contas e ajusta a conexão do aluno |
 | `portal` | `nginx:1.30.9-alpine` | `127.0.0.1:8000` | Página inicial estática (sem segredos) |
 
 Todas as portas publicadas usam o loopback `127.0.0.1`, ou seja, não ficam acessíveis diretamente por outras máquinas da rede. Isso é adequado para o uso local, mas **não substitui** autenticação, proxy reverso, TLS e isolamento por usuário no ambiente online.
@@ -250,6 +258,9 @@ python scripts/bootstrap_env.py --update
 
 # Reaplicar papéis, grants e contas do pgAdmin sem apagar dados
 docker compose up -d students-db-roles pgadmin pgadmin-users
+
+# Após alterar senhas do pgAdmin no .env (ou para desbloquear contas)
+docker compose up -d --force-recreate pgadmin pgadmin-users
 
 # Parar sem apagar dados
 docker compose down

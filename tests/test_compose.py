@@ -57,8 +57,12 @@ def test_compose_has_one_shot_role_and_pgadmin_user_provisioning() -> None:
     assert 'restart: "no"' in users
     assert "pgadmin:" in users
     assert "service_healthy" in users
+    assert "PGADMIN_DEFAULT_EMAIL" in users
+    assert "PGADMIN_DEFAULT_PASSWORD" in users
     assert "PGADMIN_STUDENT_EMAIL" in users
     assert "PGADMIN_STUDENT_PASSWORD" in users
+    assert "DATALAB_ADMIN_DB_USER" in users
+    assert "DATALAB_STUDENT_DB_USER" in users
     assert "pgadmin-data:/var/lib/pgadmin" in users
 
 

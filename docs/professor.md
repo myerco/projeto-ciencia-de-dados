@@ -91,6 +91,9 @@ python scripts/bootstrap_env.py --update
 # Reaplicar papéis, grants e contas do pgAdmin
 docker compose up -d students-db-roles pgadmin pgadmin-users
 
+# Aplicar novas senhas do pgAdmin (ou desbloquear contas após tentativas erradas)
+docker compose up -d --force-recreate pgadmin pgadmin-users
+
 # Disparar a DAG manualmente (requer DAG despausada)
 docker compose exec airflow-scheduler airflow dags unpause datalab_etl_pipeline
 docker compose exec airflow-scheduler airflow dags trigger datalab_etl_pipeline
@@ -170,7 +173,8 @@ Durante a construção do projeto, o seguinte roteiro foi executado com Docker D
 - `airflow dags list` exibindo `datalab_etl_pipeline` e `airflow dags list-import-errors` sem erros;
 - execução da DAG via `airflow dags test`, com tabela `academic.student_performance` contendo 120 registros e 67 aprovados;
 - papéis verificados no PostgreSQL: `datalab_admin` com `CREATEDB` e sem superusuário; `datalab_student` sem `CREATEDB`, lendo `academic` e escrevendo apenas em `sandbox`;
-- pgAdmin acessível em `127.0.0.1:5050` (`/misc/ping` e `/login` respondendo 200), com as contas `professor@datalab.edu.br` (Administrator) e `aluno@datalab.edu.br` (User); o professor enxerga as conexões Admin e Aluno, e o aluno enxerga somente a conexão Aluno, com `.pgpass` contendo apenas `datalab_student`;
+- pgAdmin acessível em `127.0.0.1:5050` (`/misc/ping` e `/login` respondendo 200), com as contas `professor@datalab.edu.br` (Administrator) e `aluno@datalab.edu.br` (User); o professor enxerga as conexões Admin e Aluno, e o aluno enxerga somente a conexão Aluno, com `.pgpass` contendo apenas a credencial de banco do respectivo usuário;
+- sincronização de senhas e desbloqueio de contas do pgAdmin validados: após alterar as senhas no `.env`, `docker compose up -d --force-recreate pgadmin pgadmin-users` aplicou as senhas atuais, zerou `locked`/`login_attempts` e o login HTTP das duas contas passou a redirecionar para `/browser/`;
 - Jupyter conectado como `datalab_student`; notebook executado dentro do container `jupyter` com 0 erros e usando o banco dos alunos;
 - portal servido em `127.0.0.1:8000`, com cabeçalhos de segurança, sem erros de console e sem requisições externas; auditoria Lighthouse com pontuação 100 em acessibilidade, boas práticas e SEO;
 - 98 testes unitários e 17 testes de integração/notebook aprovados (incluindo os testes de permissão de admin/aluno e o notebook conectado como aluno).

@@ -350,14 +350,17 @@ services:
     restart: unless-stopped
 
   # ---------------------------------------------------------------------------
-  # Cria a conta não administrativa do aluno no pgAdmin (one-shot)
+  # Sincroniza as contas do pgAdmin com o .env, desbloqueia e ajusta conexões
   # ---------------------------------------------------------------------------
   pgadmin-users:
     image: dpage/pgadmin4:9.20
     entrypoint: ["/venv/bin/python3", "/opt/datalab-scripts/provision_pgadmin_user.py"]
     environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?Defina PGADMIN_DEFAULT_PASSWORD no .env}
       PGADMIN_STUDENT_EMAIL: ${PGADMIN_STUDENT_EMAIL}
       PGADMIN_STUDENT_PASSWORD: ${PGADMIN_STUDENT_PASSWORD:?Defina PGADMIN_STUDENT_PASSWORD no .env}
+      DATALAB_ADMIN_DB_USER: ${DATALAB_ADMIN_DB_USER:-datalab_admin}
       DATALAB_STUDENT_DB_USER: ${DATALAB_STUDENT_DB_USER:-datalab_student}
       DATALAB_DB_NAME: ${DATALAB_DB_NAME}
       PGADMIN_DB_HOST: students-db

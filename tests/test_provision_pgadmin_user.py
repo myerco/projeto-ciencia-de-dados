@@ -1,8 +1,10 @@
-"""Testes unitários do provisionamento do usuário aluno no pgAdmin."""
+"""Testes unitários da sincronização das contas do pgAdmin."""
 
 from __future__ import annotations
 
 import json
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -12,42 +14,64 @@ from scripts.provision_pgadmin_user import (
     build_student_servers_payload,
     build_users_payload,
     filter_pgpass,
-    provision_student_user,
+    provision_pgadmin_users,
 )
 
 VALID_ENV = {
+    "PGADMIN_DEFAULT_EMAIL": "professor@datalab.edu.br",
+    "PGADMIN_DEFAULT_PASSWORD": "senha-professor-pgadmin-ficticia",
     "PGADMIN_STUDENT_EMAIL": "aluno@datalab.edu.br",
     "PGADMIN_STUDENT_PASSWORD": "senha-aluno-pgadmin-ficticia",
+    "DATALAB_ADMIN_DB_USER": "datalab_admin",
     "DATALAB_STUDENT_DB_USER": "datalab_student",
     "DATALAB_DB_NAME": "datalab",
 }
 
 PGPASS_CONTENT = (
-    "students-db:5432:datalab:datalab_admin:senha-admin-ficticia\n"
-    "students-db:5432:datalab:datalab_student:senha-aluno-ficticia\n"
+    "students-db:5432:datalab:datalab_admin:senha-admin-banco-ficticia\n"
+    "students-db:5432:datalab:datalab_student:senha-aluno-banco-ficticia\n"
 )
 
 
-def test_build_users_payload_creates_non_admin_active_user() -> None:
-    payload = build_users_payload("aluno@datalab.edu.br", "senha-ficticia")
+def _create_pgadmin_db(path: Path, emails: tuple[str, ...]) -> None:
+    with closing(sqlite3.connect(path)) as connection:
+        connection.execute(
+            "CREATE TABLE user (id INTEGER PRIMARY KEY, email TEXT, locked INTEGER, login_attempts INTEGER)"
+        )
+        for index, email in enumerate(emails, start=1):
+            connection.execute(
+                "INSERT INTO user (id, email, locked, login_attempts) VALUES (?, ?, 1, ?)",
+                (index, email, index + 1),
+            )
+        connection.commit()
 
-    assert payload == {
-        "users": [
-            {
-                "username": "aluno@datalab.edu.br",
-                "email": "aluno@datalab.edu.br",
-                "password": "senha-ficticia",
-                "role": "User",
-                "active": True,
-                "auth_source": "internal",
-            }
-        ]
-    }
+
+def test_build_users_payload_creates_admin_and_student() -> None:
+    payload = build_users_payload(
+        "professor@datalab.edu.br",
+        "senha-professor-ficticia",
+        "aluno@datalab.edu.br",
+        "senha-aluno-ficticia",
+    )
+    users = payload["users"]
+
+    assert [user["role"] for user in users] == ["Administrator", "User"]
+    assert [user["email"] for user in users] == [
+        "professor@datalab.edu.br",
+        "aluno@datalab.edu.br",
+    ]
+    assert all(user["active"] is True for user in users)
+    assert all(user["auth_source"] == "internal" for user in users)
 
 
 def test_build_users_payload_rejects_short_password() -> None:
     with pytest.raises(ProvisioningError, match="6 caracteres"):
-        build_users_payload("aluno@datalab.edu.br", "12345")
+        build_users_payload(
+            "professor@datalab.edu.br",
+            "senha-ficticia",
+            "aluno@datalab.edu.br",
+            "12345",
+        )
 
 
 def test_build_student_servers_payload_has_only_student_connection() -> None:
@@ -64,11 +88,11 @@ def test_build_student_servers_payload_has_only_student_connection() -> None:
     assert "datalab_admin" not in json.dumps(payload)
 
 
-def test_filter_pgpass_keeps_only_student_credentials() -> None:
+def test_filter_pgpass_keeps_only_requested_credentials() -> None:
     filtered = filter_pgpass(PGPASS_CONTENT, "datalab_student")
 
-    assert filtered == "students-db:5432:datalab:datalab_student:senha-aluno-ficticia\n"
-    assert "senha-admin-ficticia" not in filtered
+    assert filtered == "students-db:5432:datalab:datalab_student:senha-aluno-banco-ficticia\n"
+    assert "senha-admin-banco-ficticia" not in filtered
 
 
 def test_filter_pgpass_handles_escaped_colons_and_returns_empty_when_missing() -> None:
@@ -78,10 +102,14 @@ def test_filter_pgpass_handles_escaped_colons_and_returns_empty_when_missing() -
     assert filter_pgpass(PGPASS_CONTENT, "inexistente") == ""
 
 
-def test_provision_student_user_runs_setup_and_writes_minimal_pgpass(tmp_path: Path) -> None:
+def test_provision_pgadmin_users_syncs_passwords_unlocks_and_writes_pgpass(tmp_path: Path) -> None:
     pgpass = tmp_path / "pgpass"
     pgpass.write_text(PGPASS_CONTENT, encoding="utf-8")
     storage = tmp_path / "storage"
+    db_path = tmp_path / "pgadmin4.db"
+    emails = ("professor@datalab.edu.br", "aluno@datalab.edu.br")
+    _create_pgadmin_db(db_path, emails)
+
     calls: list[list[str]] = []
     captured: dict[str, object] = {}
 
@@ -92,47 +120,117 @@ def test_provision_student_user_runs_setup_and_writes_minimal_pgpass(tmp_path: P
         elif args[0] == "load-servers":
             captured["servers"] = json.loads(Path(args[1]).read_text(encoding="utf-8"))
 
-    target = provision_student_user(
+    paths = provision_pgadmin_users(
         VALID_ENV,
         storage_dir=str(storage),
         pgpass_source=str(pgpass),
+        db_path=str(db_path),
         runner=runner,
     )
 
-    assert calls[0][0] == "load-users"
+    assert [call[0] for call in calls] == [
+        "load-users",
+        "update-user",
+        "update-user",
+        "load-servers",
+    ]
     assert captured["users"] == build_users_payload(
-        "aluno@datalab.edu.br", "senha-aluno-pgadmin-ficticia"
+        "professor@datalab.edu.br",
+        "senha-professor-pgadmin-ficticia",
+        "aluno@datalab.edu.br",
+        "senha-aluno-pgadmin-ficticia",
     )
 
-    assert calls[1][0] == "load-servers"
-    assert "--user" in calls[1]
-    assert calls[1][calls[1].index("--user") + 1] == "aluno@datalab.edu.br"
-    assert "--replace" in calls[1]
+    assert calls[1] == [
+        "update-user",
+        "professor@datalab.edu.br",
+        "--password",
+        "senha-professor-pgadmin-ficticia",
+        "--active",
+        "--admin",
+    ]
+    assert calls[2] == [
+        "update-user",
+        "aluno@datalab.edu.br",
+        "--password",
+        "senha-aluno-pgadmin-ficticia",
+        "--active",
+    ]
+    assert calls[3][0] == "load-servers"
+    assert calls[3][calls[3].index("--user") + 1] == "aluno@datalab.edu.br"
+    assert "--replace" in calls[3]
     assert captured["servers"] == build_student_servers_payload("datalab_student", "datalab")
 
-    assert target == storage / "aluno_datalab.edu.br" / ".pgpass"
-    assert target.read_text(encoding="utf-8") == (
-        "students-db:5432:datalab:datalab_student:senha-aluno-ficticia\n"
+    assert paths["admin_pgpass"] == storage / "professor_datalab.edu.br" / ".pgpass"
+    assert paths["student_pgpass"] == storage / "aluno_datalab.edu.br" / ".pgpass"
+    assert paths["admin_pgpass"].read_text(encoding="utf-8") == (
+        "students-db:5432:datalab:datalab_admin:senha-admin-banco-ficticia\n"
     )
-    assert "senha-admin-ficticia" not in target.read_text(encoding="utf-8")
+    assert paths["student_pgpass"].read_text(encoding="utf-8") == (
+        "students-db:5432:datalab:datalab_student:senha-aluno-banco-ficticia\n"
+    )
+
+    with closing(sqlite3.connect(db_path)) as connection:
+        rows = connection.execute(
+            "SELECT email, locked, login_attempts FROM user ORDER BY id"
+        ).fetchall()
+    assert rows == [
+        ("professor@datalab.edu.br", 0, 0),
+        ("aluno@datalab.edu.br", 0, 0),
+    ]
 
 
-def test_provision_student_user_requires_missing_variables(tmp_path: Path) -> None:
-    with pytest.raises(ProvisioningError, match="PGADMIN_STUDENT_EMAIL"):
-        provision_student_user({}, storage_dir=str(tmp_path), runner=lambda args: None)
+def test_provision_pgadmin_users_requires_env_variables(tmp_path: Path) -> None:
+    with pytest.raises(ProvisioningError, match="PGADMIN_DEFAULT_EMAIL"):
+        provision_pgadmin_users({}, storage_dir=str(tmp_path), runner=lambda args: None)
 
 
-def test_provision_student_user_fails_if_student_credential_is_missing(tmp_path: Path) -> None:
+def test_provision_pgadmin_users_fails_if_credential_is_missing_from_pgpass(
+    tmp_path: Path,
+) -> None:
     pgpass = tmp_path / "pgpass"
     pgpass.write_text(
-        "students-db:5432:datalab:datalab_admin:senha-admin-ficticia\n",
+        "students-db:5432:datalab:datalab_admin:senha-admin-banco-ficticia\n",
         encoding="utf-8",
     )
+    db_path = tmp_path / "pgadmin4.db"
+    _create_pgadmin_db(db_path, ("professor@datalab.edu.br", "aluno@datalab.edu.br"))
 
     with pytest.raises(ProvisioningError, match="Nenhuma credencial"):
-        provision_student_user(
+        provision_pgadmin_users(
             VALID_ENV,
             storage_dir=str(tmp_path / "storage"),
             pgpass_source=str(pgpass),
+            db_path=str(db_path),
+            runner=lambda args: None,
+        )
+
+
+def test_provision_pgadmin_users_requires_internal_database(tmp_path: Path) -> None:
+    pgpass = tmp_path / "pgpass"
+    pgpass.write_text(PGPASS_CONTENT, encoding="utf-8")
+
+    with pytest.raises(ProvisioningError, match="Banco interno do pgAdmin"):
+        provision_pgadmin_users(
+            VALID_ENV,
+            storage_dir=str(tmp_path / "storage"),
+            pgpass_source=str(pgpass),
+            db_path=str(tmp_path / "nao_existe.db"),
+            runner=lambda args: None,
+        )
+
+
+def test_provision_pgadmin_users_requires_both_accounts_in_database(tmp_path: Path) -> None:
+    pgpass = tmp_path / "pgpass"
+    pgpass.write_text(PGPASS_CONTENT, encoding="utf-8")
+    db_path = tmp_path / "pgadmin4.db"
+    _create_pgadmin_db(db_path, ("professor@datalab.edu.br",))
+
+    with pytest.raises(ProvisioningError, match="aluno@datalab.edu.br"):
+        provision_pgadmin_users(
+            VALID_ENV,
+            storage_dir=str(tmp_path / "storage"),
+            pgpass_source=str(pgpass),
+            db_path=str(db_path),
             runner=lambda args: None,
         )
