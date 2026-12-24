@@ -246,7 +246,34 @@ services:
     restart: unless-stopped
 
   # ---------------------------------------------------------------------------
+  # Provisionamento idempotente de papéis, schema sandbox e permissões
+  # ---------------------------------------------------------------------------
+  students-db-roles:
+    build:
+      context: .
+      dockerfile: infrastructure/airflow/Dockerfile
+    image: datalab/airflow:3.4.1
+    entrypoint: ["python", "/opt/datalab-scripts/provision_db_roles.py"]
+    environment:
+      DATALAB_DB_HOST: students-db
+      DATALAB_DB_PORT: "5432"
+      DATALAB_DB_NAME: ${DATALAB_DB_NAME}
+      DATALAB_DB_USER: ${DATALAB_DB_USER}
+      DATALAB_DB_PASSWORD: ${DATALAB_DB_PASSWORD:?Defina DATALAB_DB_PASSWORD no .env}
+      DATALAB_ADMIN_DB_USER: ${DATALAB_ADMIN_DB_USER:-datalab_admin}
+      DATALAB_ADMIN_DB_PASSWORD: ${DATALAB_ADMIN_DB_PASSWORD:?Defina DATALAB_ADMIN_DB_PASSWORD no .env}
+      DATALAB_STUDENT_DB_USER: ${DATALAB_STUDENT_DB_USER:-datalab_student}
+      DATALAB_STUDENT_DB_PASSWORD: ${DATALAB_STUDENT_DB_PASSWORD:?Defina DATALAB_STUDENT_DB_PASSWORD no .env}
+    volumes:
+      - ./scripts:/opt/datalab-scripts:ro
+    depends_on:
+      students-db:
+        condition: service_healthy
+    restart: "no"
+
+  # ---------------------------------------------------------------------------
   # JupyterLab local (USUÁRIO ÚNICO). Para a turma online usar JupyterHub.
+  # Conecta ao PostgreSQL como datalab_student (somente leitura em academic).
   # ---------------------------------------------------------------------------
   jupyter:
     build:
@@ -258,8 +285,8 @@ services:
       DATALAB_DB_HOST: students-db
       DATALAB_DB_PORT: "5432"
       DATALAB_DB_NAME: ${DATALAB_DB_NAME}
-      DATALAB_DB_USER: ${DATALAB_DB_USER}
-      DATALAB_DB_PASSWORD: ${DATALAB_DB_PASSWORD:?Defina DATALAB_DB_PASSWORD no .env}
+      DATALAB_DB_USER: ${DATALAB_STUDENT_DB_USER:-datalab_student}
+      DATALAB_DB_PASSWORD: ${DATALAB_STUDENT_DB_PASSWORD:?Defina DATALAB_STUDENT_DB_PASSWORD no .env}
       DATALAB_DATA_DIR: /home/jovyan/work/data
       PYTHONPATH: /opt/datalab
     command: start-notebook.py --ServerApp.root_dir=/home/jovyan/work
@@ -285,7 +312,64 @@ services:
     depends_on:
       students-db:
         condition: service_healthy
+      students-db-roles:
+        condition: service_completed_successfully
     restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # pgAdmin — interface visual para o PostgreSQL dos alunos
+  # ---------------------------------------------------------------------------
+  pgadmin:
+    image: dpage/pgadmin4:9.20
+    ports:
+      - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?Defina PGADMIN_DEFAULT_PASSWORD no .env}
+      PGADMIN_DISABLE_POSTFIX: "1"
+      PGADMIN_CONFIG_SERVER_MODE: "True"
+      PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION: "True"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+      PGADMIN_REPLACE_SERVERS_ON_STARTUP: "True"
+      PGPASS_FILE: /pgadmin4/pgpass
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+      - ./config/pgadmin/servers.json:/pgadmin4/servers.json:ro
+      - ./config/pgadmin/pgpass:/pgadmin4/pgpass:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:80/misc/ping | grep -q PING"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    depends_on:
+      students-db:
+        condition: service_healthy
+      students-db-roles:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Cria a conta não administrativa do aluno no pgAdmin (one-shot)
+  # ---------------------------------------------------------------------------
+  pgadmin-users:
+    image: dpage/pgadmin4:9.20
+    entrypoint: ["/venv/bin/python3", "/opt/datalab-scripts/provision_pgadmin_user.py"]
+    environment:
+      PGADMIN_STUDENT_EMAIL: ${PGADMIN_STUDENT_EMAIL}
+      PGADMIN_STUDENT_PASSWORD: ${PGADMIN_STUDENT_PASSWORD:?Defina PGADMIN_STUDENT_PASSWORD no .env}
+      DATALAB_STUDENT_DB_USER: ${DATALAB_STUDENT_DB_USER:-datalab_student}
+      DATALAB_DB_NAME: ${DATALAB_DB_NAME}
+      PGADMIN_DB_HOST: students-db
+      PGADMIN_DB_PORT: "5432"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+      - ./config/pgadmin/pgpass:/opt/datalab/pgadmin/pgpass:ro
+      - ./scripts:/opt/datalab-scripts:ro
+    depends_on:
+      pgadmin:
+        condition: service_healthy
+    restart: "no"
 
   # ---------------------------------------------------------------------------
   # Portal estático — página inicial que reúne os links das ferramentas
@@ -308,3 +392,4 @@ services:
 volumes:
   airflow-db-data:
   students-db-data:
+  pgadmin-data:

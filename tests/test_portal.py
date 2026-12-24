@@ -86,6 +86,8 @@ def test_index_has_basic_structure_and_accessibility() -> None:
     )
     assert len(parser.by_tag("h1")) == 1
     assert "Bem-vindo ao DataLab" in parser.text
+    assert "pgAdmin" in parser.text
+    assert "Ferramentas complementares" in parser.text
     assert any(attrs.get("id") == "conteudo" for attrs in parser.by_tag("main"))
     assert any(attrs.get("class") == "skip-link" for attrs in parser.by_tag("a"))
     assert len(parser.ids) == len(set(parser.ids)), "Há ids duplicados no HTML do portal."
@@ -96,6 +98,7 @@ def test_portal_links_to_lab_tools_and_documentation() -> None:
     hrefs = {attrs.get("href", "") for attrs in parser.by_tag("a")}
 
     expected_links = {
+        "http://localhost:5050",
         "http://localhost:8888/lab",
         "http://localhost:8080",
         "http://localhost:8888/lab/tree/notebooks/01_ciencia_de_dados_com_dados_ficticios.ipynb",

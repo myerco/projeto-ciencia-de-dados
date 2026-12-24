@@ -7,7 +7,7 @@ Este guia descreve como preparar, conduzir e avaliar o laboratório DataLab em a
 1. Instale Docker Desktop/Engine com Compose v2 e Python 3.12+ (para o bootstrap).
 2. Na raiz do projeto, gere o `.env`: `python scripts/bootstrap_env.py`.
 3. Suba o ambiente: `docker compose up -d --build`.
-4. Confirme que `airflow-init` encerrou com código 0 e os demais serviços estão saudáveis:
+4. Confirme que `airflow-init` encerrou com código 0, que `students-db-roles` e `pgadmin-users` também encerraram com código 0 e que os demais serviços estão saudáveis:
    ```bash
    docker compose ps -a
    ```
@@ -29,19 +29,21 @@ Este guia descreve como preparar, conduzir e avaliar o laboratório DataLab em a
    ```
    Resultado esperado com a base padrão: `total = 120`, `aprovados = 67`.
 8. Abra o portal em <http://localhost:8000>, clique em **Abrir JupyterLab** e execute todas as células do notebook para confirmar o funcionamento antes da aula.
+9. Acesse o pgAdmin em <http://localhost:5050> com a conta administrativa do professor (`PGADMIN_DEFAULT_EMAIL`/`PGADMIN_DEFAULT_PASSWORD`) e confira as conexões “DataLab — Admin” e “DataLab — Aluno”. Em uma janela anônima, entre com a conta de aluno (`PGADMIN_STUDENT_EMAIL`/`PGADMIN_STUDENT_PASSWORD`) e confirme que apenas “DataLab — Aluno” aparece e que é possível criar uma tabela em `sandbox`, mas não em `academic`.
 
-> **Privacidade:** as credenciais ficam no `.env`. Distribua o token do Jupyter apenas aos participantes da atividade e não o publique em repositórios, mensagens públicas ou capturas de tela.
+> **Privacidade:** as credenciais ficam no `.env`. Distribua o token do Jupyter e a conta de aluno do pgAdmin apenas aos participantes da atividade e não os publique em repositórios, mensagens públicas ou capturas de tela. A conta administrativa do pgAdmin é de uso do professor.
 
 ## 2. Roteiro sugerido (4 encontros de 2 horas)
 
 ### Encontro 1 — Ambiente reproduzível e Engenharia de Dados
 
 - Apresentar o problema: por que ambientes reproduzíveis importam em Ciência de Dados.
-- Mostrar o portal (<http://localhost:8000>) como ponto de entrada e a arquitetura: containers independentes, dois PostgreSQLs, Airflow, Redis, JupyterLab e portal estático.
+- Mostrar o portal (<http://localhost:8000>) como ponto de entrada e a arquitetura: containers independentes, dois PostgreSQLs, Airflow, Redis, JupyterLab, pgAdmin e portal estático.
 - Discutir o `compose.yaml`, variáveis de ambiente, volumes e portas em `127.0.0.1`.
 - Abrir o Airflow, apresentar DAG, tarefas, dependências e logs.
 - Disparar a DAG `datalab_etl_pipeline` e acompanhar `extract → transform → load → validate`.
 - Exercício: executar a DAG duas vezes e comprovar que o total de linhas não muda (idempotência).
+- Apresentar os papéis do banco no pgAdmin: o professor usa `datalab_admin` e pode criar bancos; o aluno usa `datalab_student`, lê `academic` e cria tabelas apenas em `sandbox`. Exercício: tentar inserir em `academic.student_performance` pela conexão Aluno e observar o erro de permissão.
 
 ### Encontro 2 — Extração, qualidade e transformação de dados
 
@@ -81,6 +83,13 @@ docker compose logs -f airflow-scheduler
 docker compose logs -f airflow-worker
 docker compose logs -f jupyter
 docker compose logs -f portal
+docker compose logs -f pgadmin
+
+# Atualizar um .env antigo preservando as senhas atuais
+python scripts/bootstrap_env.py --update
+
+# Reaplicar papéis, grants e contas do pgAdmin
+docker compose up -d students-db-roles pgadmin pgadmin-users
 
 # Disparar a DAG manualmente (requer DAG despausada)
 docker compose exec airflow-scheduler airflow dags unpause datalab_etl_pipeline
@@ -111,7 +120,7 @@ docker compose down
 # Subir novamente (os dados persistidos são mantidos)
 docker compose up -d --build
 
-# Reiniciar do zero (APAGA volumes e dados dos dois bancos)
+# Reiniciar do zero (APAGA volumes e dados dos bancos e do pgAdmin)
 docker compose down -v
 docker compose up -d --build
 ```
@@ -144,6 +153,7 @@ Oriente os estudantes a **não** usar dados pessoais reais de colegas, familiare
 ## 5. Limitações e uso responsável
 
 - O JupyterLab do Compose é um servidor único com um token; **não** é adequado para uso simultâneo por vários acadêmicos. Para aulas online, é obrigatório o JupyterHub com ambientes individuais.
+- O pgAdmin local tem conta administrativa (professor) e conta não administrativa (aluno), mas ambos os acessos escutam em `127.0.0.1` e usam HTTP. No ambiente online, o pgAdmin administrativo deve ficar restrito ao professor/proxy autenticado; a conta de aluno pode ser disponibilizada apenas no ambiente individual.
 - O Airflow é uma ferramenta administrativa. Não o exponha diretamente na internet.
 - O ambiente local usa HTTP sem TLS e não possui autenticação centralizada.
 - A configuração do Compose segue o guia oficial do Airflow para desenvolvimento local e não oferece garantias de segurança para produção.
@@ -154,13 +164,15 @@ Consulte [`seguranca.md`](seguranca.md) e [`infraestrutura-online.md`](infraestr
 
 Durante a construção do projeto, o seguinte roteiro foi executado com Docker Desktop 29.9.3 e Docker Compose v5.7.0:
 
-- build das imagens `datalab/airflow:3.4.1` e `datalab/jupyter:2026-12-15`;
-- `docker compose up -d --wait` com todos os serviços saudáveis e `airflow-init` encerrando com código 0;
+- build das imagens `datalab/airflow:3.4.1` e `datalab/jupyter:2026-12-15` e uso da imagem fixada `dpage/pgadmin4:9.20`;
+- `docker compose up -d --wait` com `airflow-apiserver`, `airflow-dag-processor`, `airflow-db`, `airflow-scheduler`, `airflow-triggerer`, `airflow-worker`, `jupyter`, `pgadmin`, `portal`, `redis` e `students-db` saudáveis; `airflow-init`, `students-db-roles` e `pgadmin-users` encerrando com código 0;
+- `python scripts/bootstrap_env.py --update` aplicado sobre um `.env` existente, preservando as senhas antigas, adicionando as variáveis novas e gerando `config/pgadmin/servers.json` e `pgpass`;
 - `airflow dags list` exibindo `datalab_etl_pipeline` e `airflow dags list-import-errors` sem erros;
-- execução da DAG via `airflow dags test` e via `airflow dags trigger` (Celery worker), incluindo a execução agendada diária;
-- tabela `academic.student_performance` com 120 registros, 67 aprovados e média final 63,07, mantendo 120 registros após várias execuções;
-- acesso ao JupyterLab com token e execução do notebook dentro do container `jupyter`, com uso do banco dos alunos;
+- execução da DAG via `airflow dags test`, com tabela `academic.student_performance` contendo 120 registros e 67 aprovados;
+- papéis verificados no PostgreSQL: `datalab_admin` com `CREATEDB` e sem superusuário; `datalab_student` sem `CREATEDB`, lendo `academic` e escrevendo apenas em `sandbox`;
+- pgAdmin acessível em `127.0.0.1:5050` (`/misc/ping` e `/login` respondendo 200), com as contas `professor@datalab.edu.br` (Administrator) e `aluno@datalab.edu.br` (User); o professor enxerga as conexões Admin e Aluno, e o aluno enxerga somente a conexão Aluno, com `.pgpass` contendo apenas `datalab_student`;
+- Jupyter conectado como `datalab_student`; notebook executado dentro do container `jupyter` com 0 erros e usando o banco dos alunos;
 - portal servido em `127.0.0.1:8000`, com cabeçalhos de segurança, sem erros de console e sem requisições externas; auditoria Lighthouse com pontuação 100 em acessibilidade, boas práticas e SEO;
-- testes unitários, testes de integração com PostgreSQL, testes estáticos do portal e execução do notebook via `nbclient`.
+- 98 testes unitários e 17 testes de integração/notebook aprovados (incluindo os testes de permissão de admin/aluno e o notebook conectado como aluno).
 
 Consulte o README para os comandos de teste.

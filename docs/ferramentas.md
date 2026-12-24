@@ -18,7 +18,7 @@ Este documento reúne sugestões de ferramentas para uma disciplina de graduaç�
 | Versionamento e reprodutibilidade | Git, GitHub, GitHub Actions, Docker | `uv` ou `conda-lock`, DVC, pre-commit | Semanas iniciais e projeto final | Evitar ensinar muitos gerenciadores de ambiente ao mesmo tempo |
 | Linguagem e notebooks | Python, JupyterLab | Quarto ou Jupyter Book, nbgrader, marimo | Material didático, relatórios e avaliação | Não substituir conceitos de Python por “atalhos” de notebook |
 | Manipulação de dados | Pandas, NumPy | Polars, DuckDB, PyArrow, Parquet | Análise exploratória e comparação de desempenho | Começar por Pandas; alternativas como comparação, não como obrigação |
-| Bancos e SQL | PostgreSQL | DBeaver ou pgAdmin, SQLite (didático), modelagem com dbt Core | Modelagem relacional, SQL analítico e analytics engineering | dbt é mais útil depois de SQL básico consolidado |
+| Bancos e SQL | PostgreSQL, pgAdmin | DBeaver, SQLite (didático), dbt Core | Modelagem relacional, SQL analítico e analytics engineering | dbt é mais útil depois de SQL básico consolidado |
 | Qualidade e contratos de dados | Validações no ETL, testes com pytest | Pandera, Great Expectations | Pipeline ETL e projeto final | Começar com validações simples em Python antes de frameworks |
 | Orquestração | Apache Airflow | Prefect ou Dagster (comparação conceitual), cron (motivação) | Engenharia de Dados e pipelines | Evitar operar dois orquestradores em produção na mesma oferta |
 | Visualização e BI | Matplotlib | Seaborn, Plotly, Altair, Streamlit, Metabase ou Superset | Análise exploratória, comunicação e dashboards | Ensinar escolha de gráfico e leitura crítica antes da ferramenta |

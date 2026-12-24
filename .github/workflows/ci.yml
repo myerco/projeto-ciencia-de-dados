@@ -46,7 +46,7 @@ jobs:
           docker compose config --quiet
 
   integration:
-    name: Integração (PostgreSQL, ETL idempotente e notebook)
+    name: Integração (PostgreSQL, papéis, ETL idempotente e notebook)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -69,6 +69,10 @@ jobs:
       DATALAB_DB_NAME: datalab
       DATALAB_DB_USER: datalab
       DATALAB_DB_PASSWORD: ci-only-password
+      DATALAB_ADMIN_DB_USER: datalab_admin
+      DATALAB_ADMIN_DB_PASSWORD: ci-only-admin-password
+      DATALAB_STUDENT_DB_USER: datalab_student
+      DATALAB_STUDENT_DB_PASSWORD: ci-only-student-password
       DATALAB_DATA_DIR: data
       DATALAB_RUN_INTEGRATION: "1"
       PYTHONPATH: src
@@ -85,6 +89,9 @@ jobs:
 
       - name: Instalar dependências de desenvolvimento
         run: python -m pip install -r requirements-dev.txt
+
+      - name: Provisionar papéis e permissões no PostgreSQL
+        run: python scripts/provision_db_roles.py
 
       - name: Executar o ETL duas vezes (verificação de idempotência)
         run: |

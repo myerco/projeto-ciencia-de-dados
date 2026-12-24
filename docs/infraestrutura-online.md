@@ -66,7 +66,8 @@ flowchart TB
    - limites por container: CPU, memória, processos e armazenamento;
    - volume persistente individual por usuário (por exemplo, `jupyterhub-user-<nome>` montado em `/home/jovyan/work`);
    - conteúdo do curso (notebooks, dados fictícios, `sql/`) montado **somente leitura** a partir de uma imagem ou volume comum; o aluno copia para sua pasta de trabalho para editar;
-   - variáveis de ambiente do container com a credencial individual do banco dos alunos.
+   - variáveis de ambiente do container com a credencial individual do banco dos alunos;
+   - se o pgAdmin for ofertado aos alunos, cada um deve acessar com conta própria via SSO e ver apenas a conexão correspondente ao seu banco/papel; o pgAdmin administrativo permanece restrito ao professor. A alternativa mais simples é manter o pgAdmin como ferramenta do professor e usar o JupyterLab para as consultas SQL dos alunos.
 3. **Docker Engine no host do Hub**:
    - acessado apenas pelo processo do JupyterHub no host; **não** montar `/var/run/docker.sock` dentro dos containers dos acadêmicos;
    - containers dos alunos sem privilégios, com usuário não-root, `no-new-privileges`, limites de recursos e sistema de arquivos raiz somente leitura quando viável (com volumes de trabalho graváveis).
@@ -124,7 +125,7 @@ Os valores são um ponto de partida para teste de carga, não uma garantia. Meç
 2. Publicar a imagem `datalab/jupyter` em registro institucional com tag imutável.
 3. Configurar autenticação institucional, proxy reverso com TLS, allowlist da turma e, se desejado, o portal estático como página inicial autenticada.
 4. Configurar DockerSpawner com limites, volumes individuais, conteúdo do curso somente leitura e culler.
-5. Criar banco PostgreSQL dos alunos com credenciais/schemas individuais.
+5. Criar banco PostgreSQL dos alunos com credenciais/schemas individuais (por exemplo, um schema `sandbox_<usuario>` por aluno e leitura no schema acadêmico comum); se o pgAdmin for usado por alunos, provisionar contas individuais via SSO e nunca compartilhar a conta administrativa.
 6. Configurar backups, logs e alertas.
 7. Executar teste de carga com 30 sessões simultâneas e revisão de segurança.
 8. Realizar o piloto com um grupo reduzido antes da turma completa.

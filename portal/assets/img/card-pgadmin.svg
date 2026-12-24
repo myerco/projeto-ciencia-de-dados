@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Interface de administração de banco de dados com tabela e consulta">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10202a"/>
+      <stop offset="1" stop-color="#214650"/>
+    </linearGradient>
+    <linearGradient id="db" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2f7d95"/>
+      <stop offset=".6" stop-color="#57c7b8"/>
+      <stop offset="1" stop-color="#2a9d8f"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0c96a"/>
+      <stop offset="1" stop-color="#d4a017"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#d5f2ef" stroke-opacity=".06"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="420" fill="url(#bg)"/>
+  <rect width="800" height="420" fill="url(#grid)"/>
+  <circle cx="670" cy="90" r="150" fill="#57c7b8" fill-opacity=".1"/>
+  <circle cx="110" cy="340" r="140" fill="#e9c46a" fill-opacity=".08"/>
+
+  <!-- Janela do pgAdmin -->
+  <rect x="82" y="58" width="570" height="300" rx="18" fill="#081116" fill-opacity=".45"/>
+  <rect x="74" y="50" width="570" height="300" rx="18" fill="#f7fafb"/>
+  <path d="M74 86C74 66.1 90.1 50 110 50H608C627.9 50 644 66.1 644 86V94H74V86Z" fill="#e7eef0"/>
+  <circle cx="104" cy="72" r="5.5" fill="#e76f51"/>
+  <circle cx="124" cy="72" r="5.5" fill="#e9c46a"/>
+  <circle cx="144" cy="72" r="5.5" fill="#2a9d8f"/>
+  <rect x="250" y="63" width="220" height="18" rx="9" fill="#ffffff" fill-opacity=".8"/>
+  <rect x="300" y="70" width="120" height="5" rx="2.5" fill="#9aa9ae"/>
+
+  <!-- Barra lateral -->
+  <rect x="90" y="110" width="142" height="222" rx="10" fill="#eef4f5"/>
+  <rect x="104" y="126" width="80" height="8" rx="4" fill="#2f3437" fill-opacity=".7"/>
+  <g fill="#9fb0b6">
+    <rect x="104" y="152" width="98" height="7" rx="3.5"/>
+    <rect x="116" y="170" width="78" height="7" rx="3.5" fill="#2f7d95"/>
+    <rect x="116" y="188" width="86" height="7" rx="3.5"/>
+    <rect x="116" y="206" width="64" height="7" rx="3.5"/>
+    <rect x="104" y="230" width="84" height="7" rx="3.5"/>
+    <rect x="116" y="248" width="72" height="7" rx="3.5" fill="#2a9d8f"/>
+    <rect x="116" y="266" width="82" height="7" rx="3.5"/>
+  </g>
+  <rect x="104" y="296" width="96" height="22" rx="11" fill="#2f7d95" fill-opacity=".14"/>
+  <rect x="116" y="304" width="62" height="6" rx="3" fill="#2f7d95"/>
+
+  <!-- Tabela de dados -->
+  <rect x="250" y="110" width="378" height="222" rx="10" fill="#ffffff" stroke="#e2e9eb"/>
+  <path d="M250 142H628" stroke="#e2e9eb" stroke-width="1"/>
+  <rect x="250" y="110" width="378" height="32" rx="10" fill="#edf4f5"/>
+  <rect x="250" y="132" width="378" height="10" fill="#edf4f5"/>
+  <g fill="#8fa2a9">
+    <rect x="268" y="123" width="58" height="6" rx="3"/>
+    <rect x="356" y="123" width="92" height="6" rx="3"/>
+    <rect x="482" y="123" width="54" height="6" rx="3"/>
+    <rect x="562" y="123" width="44" height="6" rx="3"/>
+  </g>
+  <g>
+    <rect x="260" y="154" width="358" height="28" rx="6" fill="#f5f9fa"/>
+    <rect x="260" y="190" width="358" height="28" rx="6" fill="#eaf6f5"/>
+    <rect x="260" y="226" width="358" height="28" rx="6" fill="#f5f9fa"/>
+    <rect x="260" y="262" width="358" height="28" rx="6" fill="#f5f9fa"/>
+  </g>
+  <g fill="#b4c3c8">
+    <rect x="270" y="165" width="54" height="6" rx="3"/>
+    <rect x="356" y="165" width="86" height="6" rx="3"/>
+    <rect x="482" y="165" width="44" height="6" rx="3"/>
+    <rect x="562" y="165" width="34" height="6" rx="3"/>
+
+    <rect x="270" y="201" width="54" height="6" rx="3" fill="#2f7d95" fill-opacity=".7"/>
+    <rect x="356" y="201" width="76" height="6" rx="3" fill="#2f7d95" fill-opacity=".7"/>
+    <rect x="482" y="201" width="44" height="6" rx="3" fill="#2f7d95" fill-opacity=".7"/>
+    <rect x="562" y="201" width="34" height="6" rx="3" fill="#2f7d95" fill-opacity=".7"/>
+
+    <rect x="270" y="237" width="54" height="6" rx="3"/>
+    <rect x="356" y="237" width="92" height="6" rx="3"/>
+    <rect x="482" y="237" width="40" height="6" rx="3"/>
+    <rect x="562" y="237" width="38" height="6" rx="3"/>
+
+    <rect x="270" y="273" width="54" height="6" rx="3"/>
+    <rect x="356" y="273" width="84" height="6" rx="3"/>
+    <rect x="482" y="273" width="48" height="6" rx="3"/>
+    <rect x="562" y="273" width="30" height="6" rx="3"/>
+  </g>
+
+  <!-- Banco e selo de consulta -->
+  <g transform="translate(590 198)">
+    <ellipse cx="96" cy="160" rx="84" ry="14" fill="#081116" fill-opacity=".35"/>
+    <path d="M34 66C34 50 154 50 154 66V128C154 144 34 144 34 128V66Z" fill="url(#db)"/>
+    <ellipse cx="94" cy="66" rx="60" ry="16" fill="#9be4dc"/>
+    <path d="M34 96C34 110 154 110 154 96" fill="none" stroke="#0f2b33" stroke-opacity=".35" stroke-width="4"/>
+    <path d="M34 116C34 130 154 130 154 116" fill="none" stroke="#0f2b33" stroke-opacity=".35" stroke-width="4"/>
+    <circle cx="152" cy="130" r="30" fill="url(#gold)"/>
+    <path d="M140 130L149 139L166 120" fill="none" stroke="#223038" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Etiqueta SQL -->
+  <g transform="translate(96 332)">
+    <rect width="126" height="38" rx="19" fill="#0b151a" fill-opacity=".85" stroke="#bfe9e4" stroke-opacity=".25"/>
+    <circle cx="21" cy="19" r="6" fill="#57c7b8"/>
+    <text x="38" y="24" font-family="Consolas, Monaco, monospace" font-size="15" font-weight="700" fill="#dbe7eb">SELECT *</text>
+  </g>
+</svg>

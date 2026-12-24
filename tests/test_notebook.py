@@ -26,6 +26,12 @@ def test_notebook_executes_without_errors(monkeypatch: pytest.MonkeyPatch) -> No
         source_path if not pythonpath else source_path + os.pathsep + pythonpath,
     )
     monkeypatch.setenv("DATALAB_DATA_DIR", str(PROJECT_ROOT / "data"))
+    # Quando disponível, o notebook roda com o papel de aluno (somente leitura em academic).
+    student_user = os.environ.get("DATALAB_STUDENT_DB_USER")
+    student_password = os.environ.get("DATALAB_STUDENT_DB_PASSWORD")
+    if student_user and student_password:
+        monkeypatch.setenv("DATALAB_DB_USER", student_user)
+        monkeypatch.setenv("DATALAB_DB_PASSWORD", student_password)
 
     notebook = nbformat.read(NOTEBOOK_PATH, as_version=4)
     client = nbclient.NotebookClient(

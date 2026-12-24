@@ -1,6 +1,6 @@
 # DataLab — Laboratório de Ciência de Dados
 
-Ambiente acadêmico reproduzível para o ensino de **Ciência de Dados** e **Engenharia de Dados** em cursos de graduação. O projeto sobe, com um único `docker compose up`, um Airflow com PostgreSQL de metadados próprio, um PostgreSQL separado para os dados dos alunos, um Redis interno, um JupyterLab com as principais bibliotecas Python da área e um portal estático que reúne os links das ferramentas.
+Ambiente acadêmico reproduzível para o ensino de **Ciência de Dados** e **Engenharia de Dados** em cursos de graduação. O projeto sobe, com um único `docker compose up`, um Airflow com PostgreSQL de metadados próprio, um PostgreSQL separado para os dados dos alunos, um Redis interno, um JupyterLab com as principais bibliotecas Python da área, um pgAdmin com contas de professor e aluno e um portal estático que reúne os links das ferramentas.
 
 Os exemplos usam **dados acadêmicos fictícios e anonimizados** (códigos como `EST-0001`). Nenhum dado pessoal real de estudante deve ser inserido neste ambiente.
 
@@ -8,7 +8,9 @@ Os exemplos usam **dados acadêmicos fictícios e anonimizados** (códigos como 
 
 - **Apache Airflow 3.4.1** (CeleryExecutor) com DAG didática `datalab_etl_pipeline` usando a TaskFlow API.
 - **Dois PostgreSQLs independentes**: metadados do Airflow e dados dos alunos (containers, volumes e credenciais distintos).
-- **JupyterLab** com Python 3.14, Pandas, NumPy, Matplotlib, Scikit-learn, SciPy e Psycopg.
+- **Papéis PostgreSQL com privilégio mínimo**: `datalab` (serviço/ETL), `datalab_admin` (professor, com `CREATEDB`) e `datalab_student` (aluno: lê `academic` e cria tabelas apenas no schema `sandbox`).
+- **pgAdmin 9.20** (`http://localhost:5050`) com conta administrativa do professor e conta não administrativa do aluno; a conta do aluno vê somente a conexão “DataLab — Aluno”.
+- **JupyterLab** com Python 3.14, Pandas, NumPy, Matplotlib, Scikit-learn, SciPy e Psycopg, conectado ao banco como `datalab_student`.
 - **Portal estático** (`http://localhost:8000`) com página inicial, cartões de acesso às ferramentas, trilha sugerida e links para a documentação, inspirado na estética do [CafeGeek](https://cafegeek.eti.br/).
 - **Pacote Python `datalab`** com ETL separado em extração, transformação e carga idempotente, SQL parametrizado e configuração por variáveis de ambiente.
 - **Notebook funcional** com análise exploratória, visualizações, classificação com regressão logística e consulta ao PostgreSQL.
@@ -33,11 +35,13 @@ flowchart LR
         AFDB[("airflow-db\nPostgreSQL de metadados")]
         REDIS[("redis\nbroker interno")]
         SDB[("students-db\nPostgreSQL dos alunos :5432")]
-        JUP["jupyter\nJupyterLab :8888"]
+        JUP["jupyter\nJupyterLab :8888\n(conecta como datalab_student)"]
+        PGADM["pgadmin\npgAdmin :5050\n(professor e aluno)"]
         PORTAL["portal\nPágina inicial :8000"]
     end
 
     U -->|"http://localhost:8000"| PORTAL
+    U -->|"http://localhost:5050"| PGADM
     U -->|"http://localhost:8080"| API
     U -->|"http://localhost:8888"| JUP
     U -.->|"opcional: localhost:5433"| SDB
@@ -49,13 +53,15 @@ flowchart LR
     TRG --> AFDB
     SCH --> REDIS
     WRK --> REDIS
-    WRK -->|"ETL: UPSERT parametrizado"| SDB
-    JUP -->|"consultas SQL parametrizadas"| SDB
+    WRK -->|"ETL: UPSERT parametrizado (datalab)"| SDB
+    JUP -->|"SELECT em academic + sandbox"| SDB
+    PGADM -->|"login próprio: admin ou aluno"| SDB
 ```
 
 - O **banco de metadados do Airflow** (`airflow-db`) não é exposto no host e não é acessado pelo código didático.
-- O **banco dos alunos** (`students-db`) é acessado pelo worker do Airflow e pelo JupyterLab pela rede interna do Compose; opcionalmente, fica disponível no host em `127.0.0.1:5433` para scripts e ferramentas de banco.
+- O **banco dos alunos** (`students-db`) é acessado pelo worker do Airflow (conta de serviço `datalab`), pelo JupyterLab (como `datalab_student`) e pelo pgAdmin (contas `datalab_admin` e `datalab_student`); opcionalmente, fica disponível no host em `127.0.0.1:5433` para scripts e ferramentas de banco.
 - O **JupyterLab local é de usuário único**. Ele serve para desenvolvimento e aulas presenciais/locais; **não** deve ser compartilhado por vários acadêmicos simultaneamente. O plano para o ambiente online com até 30 acadêmicos está em [`docs/infraestrutura-online.md`](docs/infraestrutura-online.md).
+- O **pgAdmin** é uma interface visual para o banco dos alunos. O professor entra como administrador do pgAdmin e vê as conexões Admin e Aluno; o aluno entra como usuário não administrativo e vê apenas a conexão Aluno. O pgAdmin não acessa o banco de metadados do Airflow.
 - O **portal** (`portal/`) é uma página estática servida por Nginx, sem segredos e sem CDNs externos. Ele apenas reúne links para os serviços locais; não faz proxy nem expõe o Airflow, o JupyterLab ou os bancos.
 
 Mais detalhes em [`docs/arquitetura.md`](docs/arquitetura.md).
@@ -65,7 +71,7 @@ Mais detalhes em [`docs/arquitetura.md`](docs/arquitetura.md).
 - Docker Engine ou Docker Desktop com Docker Compose v2 (`docker compose version`).
 - Python 3.12 ou superior no host (apenas para executar `scripts/bootstrap_env.py`, os testes e o ETL fora dos containers). O ambiente Docker não depende do Python do host.
 - Recomendado: 8 GB de RAM disponíveis para o Docker e 10 GB de espaço em disco livre.
-- Portas locais livres: `8000` (portal), `8080` (Airflow), `8888` (JupyterLab) e `5433` (PostgreSQL dos alunos). Todas podem ser alteradas no `.env`.
+- Portas locais livres: `8000` (portal), `5050` (pgAdmin), `8080` (Airflow), `8888` (JupyterLab) e `5433` (PostgreSQL dos alunos). Todas podem ser alteradas no `.env`.
 
 ## Início rápido
 
@@ -84,7 +90,11 @@ python scripts/bootstrap_env.py
 
 No Windows, se o comando `python` não estiver disponível, use `py scripts/bootstrap_env.py`.
 
-O script lê `.env.example`, gera senhas, chave Fernet, segredo JWT e token do Jupyter aleatórios, grava tudo em `.env` e cria os diretórios de trabalho. O `.env` está no `.gitignore` e **nunca deve ser versionado**. Para sobrescrever um `.env` existente e rotacionar as credenciais, use `--force`. Se o `.env` já existir no seu ambiente local, pule esta etapa (o script não sobrescreve sem `--force`).
+O script lê `.env.example`, gera senhas, chave Fernet, segredo JWT, token do Jupyter, credenciais dos papéis do banco e contas do pgAdmin, grava tudo em `.env`, cria os diretórios de trabalho e gera a configuração local do pgAdmin em `config/pgadmin/` (`servers.json` e `pgpass`, ambos ignorados pelo Git). O `.env` **nunca deve ser versionado**.
+
+- Se o `.env` já existir no seu ambiente local, pule esta etapa.
+- Para atualizar um `.env` antigo adicionando apenas as variáveis novas, sem trocar as senhas já usadas pelos volumes: `python scripts/bootstrap_env.py --update`.
+- Para sobrescrever um `.env` existente e rotacionar todas as credenciais, use `--force` (os volumes antigos precisarão ser recriados com `docker compose down -v`, pois os bancos mantêm as senhas antigas).
 
 ### 3. Subir o ambiente
 
@@ -107,12 +117,12 @@ As credenciais ficam somente no arquivo `.env`:
 
 ```powershell
 # PowerShell
-Select-String -Path .env -Pattern '^(AIRFLOW_ADMIN_USER|AIRFLOW_ADMIN_PASSWORD|JUPYTER_TOKEN)='
+Select-String -Path .env -Pattern '^(AIRFLOW_ADMIN_USER|AIRFLOW_ADMIN_PASSWORD|JUPYTER_TOKEN|PGADMIN_DEFAULT_EMAIL|PGADMIN_DEFAULT_PASSWORD|PGADMIN_STUDENT_EMAIL|PGADMIN_STUDENT_PASSWORD|DATALAB_ADMIN_DB_USER|DATALAB_ADMIN_DB_PASSWORD|DATALAB_STUDENT_DB_USER|DATALAB_STUDENT_DB_PASSWORD)='
 ```
 
 ```bash
 # Bash
-grep -E '^(AIRFLOW_ADMIN_USER|AIRFLOW_ADMIN_PASSWORD|JUPYTER_TOKEN)=' .env
+grep -E '^(AIRFLOW_ADMIN_USER|AIRFLOW_ADMIN_PASSWORD|JUPYTER_TOKEN|PGADMIN_DEFAULT_EMAIL|PGADMIN_DEFAULT_PASSWORD|PGADMIN_STUDENT_EMAIL|PGADMIN_STUDENT_PASSWORD|DATALAB_ADMIN_DB_USER|DATALAB_ADMIN_DB_PASSWORD|DATALAB_STUDENT_DB_USER|DATALAB_STUDENT_DB_PASSWORD)=' .env
 ```
 
 ### 5. Acessar os serviços
@@ -122,9 +132,21 @@ grep -E '^(AIRFLOW_ADMIN_USER|AIRFLOW_ADMIN_PASSWORD|JUPYTER_TOKEN)=' .env
 | **Portal (página inicial)** | <http://localhost:8000> | Sem login (apenas loopback); não contém segredos |
 | Airflow | <http://localhost:8080> | `AIRFLOW_ADMIN_USER` / `AIRFLOW_ADMIN_PASSWORD` do `.env` |
 | JupyterLab | <http://localhost:8888/lab> | token `JUPYTER_TOKEN` do `.env` (use `http://localhost:8888/lab?token=<TOKEN>`) |
-| PostgreSQL dos alunos | `localhost:5433` | `DATALAB_DB_USER` / `DATALAB_DB_PASSWORD` do `.env`, banco `DATALAB_DB_NAME` |
+| pgAdmin — professor | <http://localhost:5050> | `PGADMIN_DEFAULT_EMAIL` / `PGADMIN_DEFAULT_PASSWORD`; conexões “DataLab — Admin” e “DataLab — Aluno” |
+| pgAdmin — aluno | <http://localhost:5050> | `PGADMIN_STUDENT_EMAIL` / `PGADMIN_STUDENT_PASSWORD`; vê somente a conexão “DataLab — Aluno” |
+| PostgreSQL dos alunos | `localhost:5433` | banco `DATALAB_DB_NAME`; usuários e senhas conforme a tabela de papéis abaixo |
 
-O portal em <http://localhost:8000> é o ponto de entrada recomendado para os alunos: reúne os links do JupyterLab, do Airflow, do notebook principal, do banco dos alunos, da documentação e do repositório, além de uma trilha sugerida com os comandos iniciais. Os links usam as portas padrão; se você alterar `JUPYTER_PORT`, `AIRFLOW_PORT` ou `PORTAL_PORT` no `.env`, ajuste os links em `portal/index.html`.
+**Papéis no PostgreSQL dos alunos:**
+
+| Papel | Variáveis no `.env` | Permissões |
+| --- | --- | --- |
+| `datalab` | `DATALAB_DB_USER` / `DATALAB_DB_PASSWORD` | Conta de serviço do ETL/Airflow; dona do schema `academic`. Não é usada por pessoas no pgAdmin. |
+| `datalab_admin` | `DATALAB_ADMIN_DB_USER` / `DATALAB_ADMIN_DB_PASSWORD` | Professor: `CREATEDB`, leitura/escrita em `academic` e leitura do `sandbox`. |
+| `datalab_student` | `DATALAB_STUDENT_DB_USER` / `DATALAB_STUDENT_DB_PASSWORD` | Aluno: `SELECT` em `academic` (somente leitura) e criação/uso de tabelas no schema `sandbox`. Sem `CREATEDB`. |
+
+O JupyterLab conecta como `datalab_student`; portanto, os notebooks conseguem ler `academic.student_performance` e criar tabelas em `sandbox`, mas não alterar os dados acadêmicos. As contas e permissões são provisionadas automaticamente pelos serviços `students-db-roles` e `pgadmin-users` a cada `docker compose up`.
+
+O portal em <http://localhost:8000> é o ponto de entrada recomendado para os alunos: reúne os links do JupyterLab, do Airflow, do pgAdmin, do notebook principal, do banco dos alunos, da documentação e do repositório, além de uma trilha sugerida com os comandos iniciais. Os links usam as portas padrão; se você alterar `JUPYTER_PORT`, `PGADMIN_PORT`, `AIRFLOW_PORT` ou `PORTAL_PORT` no `.env`, ajuste os links em `portal/index.html`.
 
 ### 6. Executar o pipeline ETL no Airflow
 
@@ -177,7 +199,10 @@ docker compose exec students-db psql -U datalab -d datalab \
 | `airflow-db` | `postgres:16.16-bookworm` | — | Metadados do Airflow (rede interna) |
 | `redis` | `redis:7.2-bookworm` | — | Broker do Celery (rede interna) |
 | `students-db` | `postgres:16.16-bookworm` | `127.0.0.1:5433` | Dados dos alunos |
-| `jupyter` | build `datalab/jupyter:2026-12-15` | `127.0.0.1:8888` | JupyterLab local (usuário único) |
+| `students-db-roles` | build `datalab/airflow:3.4.1` | — | Serviço one-shot: cria/atualiza papéis, schema `sandbox` e grants |
+| `jupyter` | build `datalab/jupyter:2026-12-15` | `127.0.0.1:8888` | JupyterLab local (usuário único), conectado como `datalab_student` |
+| `pgadmin` | `dpage/pgadmin4:9.20` | `127.0.0.1:5050` | Interface visual do PostgreSQL dos alunos (professor e aluno) |
+| `pgadmin-users` | `dpage/pgadmin4:9.20` | — | Serviço one-shot: cria a conta não administrativa do aluno no pgAdmin |
 | `portal` | `nginx:1.30.9-alpine` | `127.0.0.1:8000` | Página inicial estática (sem segredos) |
 
 Todas as portas publicadas usam o loopback `127.0.0.1`, ou seja, não ficam acessíveis diretamente por outras máquinas da rede. Isso é adequado para o uso local, mas **não substitui** autenticação, proxy reverso, TLS e isolamento por usuário no ambiente online.
@@ -189,6 +214,9 @@ Todas as portas publicadas usam o loopback `127.0.0.1`, ou seja, não ficam aces
 ├── .env.example                  # Modelo de configuração (sem segredos reais)
 ├── .github/workflows/ci.yml      # Integração contínua (lint, testes, integração)
 ├── compose.yaml                  # Infraestrutura local com Docker Compose
+├── config/
+│   ├── airflow/                  # Configuração gerada do Airflow (ignorada pelo Git)
+│   └── pgadmin/                  # servers.json e pgpass gerados pelo bootstrap (ignorados)
 ├── dags/                         # DAGs do Airflow
 ├── data/                         # Dados fictícios (raw) e saídas (processed)
 ├── docs/                         # Documentação em português
@@ -198,7 +226,7 @@ Todas as portas publicadas usam o loopback `127.0.0.1`, ou seja, não ficam aces
 │   └── portal/                   # Configuração do Nginx do portal
 ├── notebooks/                    # Notebooks didáticos
 ├── portal/                       # Página inicial estática (HTML, CSS, JS e SVGs próprios)
-├── scripts/                      # Bootstrap, geração de dados fictícios e ETL no host
+├── scripts/                      # Bootstrap, provisão de papéis/pgAdmin, dados fictícios e ETL
 ├── sql/
 │   ├── init/                     # Scripts executados na criação do banco dos alunos
 │   └── queries/                  # Consultas SQL de exemplo
@@ -210,11 +238,18 @@ Todas as portas publicadas usam o loopback `127.0.0.1`, ou seja, não ficam aces
 
 ```bash
 # Status e logs
-docker compose ps
+docker compose ps -a
 docker compose logs -f airflow-scheduler
 docker compose logs -f airflow-worker
 docker compose logs -f jupyter
 docker compose logs -f portal
+docker compose logs -f pgadmin
+
+# Atualizar um .env antigo com as variáveis novas, preservando as senhas atuais
+python scripts/bootstrap_env.py --update
+
+# Reaplicar papéis, grants e contas do pgAdmin sem apagar dados
+docker compose up -d students-db-roles pgadmin pgadmin-users
 
 # Parar sem apagar dados
 docker compose down
@@ -246,7 +281,7 @@ python scripts/generate_sample_data.py
 docker compose down -v
 ```
 
-> **Atenção:** `docker compose down -v` remove os volumes `airflow-db-data` e `students-db-data`. Use apenas quando quiser reinicializar o laboratório do zero.
+> **Atenção:** `docker compose down -v` remove os volumes `airflow-db-data`, `students-db-data` e `pgadmin-data`. Use apenas quando quiser reinicializar o laboratório do zero.
 
 ## Testes e qualidade
 
@@ -269,10 +304,10 @@ pytest -m "integration or notebook"
 
 O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) executa:
 
-- **quality**: instalação das dependências, Ruff, testes unitários, geração do `.env` e validação do `compose.yaml` com `docker compose config`;
-- **integration**: PostgreSQL 16.16 como serviço, execução do ETL duas vezes (idempotência), testes de integração e execução do notebook com `nbclient`.
+- **quality**: instalação das dependências, Ruff, testes unitários, geração do `.env`/configuração do pgAdmin e validação do `compose.yaml` com `docker compose config`;
+- **integration**: PostgreSQL 16.16 como serviço, provisionamento dos papéis, execução do ETL duas vezes (idempotência), testes de integração (incluindo permissões de admin/aluno), execução do notebook com `nbclient` usando o papel de aluno.
 
-A validação completa com o Docker Compose (build das imagens, inicialização do Airflow, execução da DAG, acesso ao JupyterLab e ao portal) é feita localmente e está descrita em [`docs/professor.md`](docs/professor.md). O CI não sobe o Airflow completo para manter o tempo de execução e o consumo de recursos adequados ao GitHub Actions. O portal possui testes estáticos em `tests/test_portal.py` (links, assets locais, CSP, ausência de segredos e configuração do Nginx).
+A validação completa com o Docker Compose (build das imagens, inicialização do Airflow, execução da DAG, acesso ao JupyterLab, ao pgAdmin e ao portal) é feita localmente e está descrita em [`docs/professor.md`](docs/professor.md). O CI não sobe o Airflow completo para manter o tempo de execução e o consumo de recursos adequados ao GitHub Actions. O portal possui testes estáticos em `tests/test_portal.py` (links, assets locais, CSP, ausência de segredos e configuração do Nginx).
 
 ## Versões fixadas
 
@@ -283,6 +318,7 @@ A validação completa com o Docker Compose (build das imagens, inicialização 
 | Redis | `7.2-bookworm` | `compose.yaml` |
 | Jupyter Docker Stacks (`scipy-notebook`) | `2026-12-15` | `infrastructure/jupyter/Dockerfile` |
 | Nginx (portal estático) | `1.30.9-alpine` | `compose.yaml` |
+| pgAdmin | `9.20` (`dpage/pgadmin4:9.20`) | `compose.yaml` |
 | Pandas | `3.1.2` | `infrastructure/*/requirements.txt`, `requirements-dev.txt` |
 | NumPy | `2.5.5` | `infrastructure/*/requirements.txt`, `requirements-dev.txt` |
 | Matplotlib | `3.11.2` | `infrastructure/jupyter/requirements.txt`, `requirements-dev.txt` |
@@ -308,5 +344,6 @@ As versões do Airflow e das bibliotecas do ETL foram alinhadas às [constraints
 - O `compose.yaml` é destinado a **desenvolvimento e uso local**. O próprio guia oficial do Airflow alerta que essa configuração não oferece garantias de segurança para produção.
 - O JupyterLab local é um único servidor com um único token; não oferece isolamento entre acadêmicos. Para a turma online, é obrigatório usar JupyterHub com ambientes individuais (DockerSpawner ou Kubernetes), conforme [`docs/infraestrutura-online.md`](docs/infraestrutura-online.md).
 - O portal é uma página estática sem autenticação, publicada apenas em `127.0.0.1`; no ambiente online, ele deve ficar atrás do proxy autenticado do JupyterHub ou ser publicado como página institucional sem links administrativos.
-- O Airflow e o JupyterLab não são publicados na internet por este projeto.
+- O pgAdmin local também escuta apenas em `127.0.0.1`. O professor tem conta administrativa e o aluno uma conta não administrativa com a conexão “DataLab — Aluno”; no ambiente local de usuário único, os papéis ensinam e evitam acidentes, mas não protegem contra o dono da máquina. No ambiente online, o pgAdmin administrativo deve ficar restrito ao professor/proxy autenticado.
+- O Airflow, o pgAdmin e o JupyterLab não são publicados na internet por este projeto.
 - O modelo de classificação do notebook é estritamente didático e não deve orientar decisões reais sobre estudantes.

@@ -15,6 +15,7 @@ logs/*
 !logs/.gitkeep
 config/airflow/airflow.cfg
 config/airflow/webserver_config.py
+config/pgadmin/
 plugins/*
 !plugins/.gitkeep
 data/processed/*

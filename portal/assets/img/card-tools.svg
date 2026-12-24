@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Conjunto de ferramentas de dados, gráficos, banco e código">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14212c"/>
+      <stop offset="1" stop-color="#2a4457"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#57c7b8"/>
+      <stop offset="1" stop-color="#2f7d95"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0c96a"/>
+      <stop offset="1" stop-color="#d4a017"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#d5f2ef" stroke-opacity=".06"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="420" fill="url(#bg)"/>
+  <rect width="800" height="420" fill="url(#grid)"/>
+  <circle cx="670" cy="90" r="150" fill="#57c7b8" fill-opacity=".1"/>
+  <circle cx="120" cy="340" r="140" fill="#e9c46a" fill-opacity=".08"/>
+
+  <!-- Conexões entre ferramentas -->
+  <g fill="none" stroke="#bfe9e4" stroke-opacity=".28" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 11">
+    <path d="M400 210L224 132"/>
+    <path d="M400 210L576 132"/>
+    <path d="M400 210L224 288"/>
+    <path d="M400 210L576 288"/>
+  </g>
+
+  <!-- Ferramenta 1: gráfico -->
+  <g transform="translate(108 66)">
+    <rect width="232" height="140" rx="18" fill="#0b151a" fill-opacity=".55"/>
+    <rect width="232" height="140" rx="18" fill="#ffffff" fill-opacity=".06" stroke="#bfe9e4" stroke-opacity=".2"/>
+    <rect x="22" y="24" width="88" height="9" rx="4.5" fill="#ffffff" fill-opacity=".55"/>
+    <rect x="22" y="42" width="54" height="6" rx="3" fill="#ffffff" fill-opacity=".25"/>
+    <rect x="28" y="90" width="20" height="28" rx="5" fill="#57c7b8"/>
+    <rect x="58" y="72" width="20" height="46" rx="5" fill="#2f7d95"/>
+    <rect x="88" y="82" width="20" height="36" rx="5" fill="#57c7b8" fill-opacity=".75"/>
+    <rect x="118" y="60" width="20" height="58" rx="5" fill="#2f7d95"/>
+    <rect x="148" y="70" width="20" height="48" rx="5" fill="url(#gold)"/>
+    <rect x="178" y="54" width="20" height="64" rx="5" fill="#57c7b8"/>
+  </g>
+
+  <!-- Ferramenta 2: banco de dados -->
+  <g transform="translate(460 66)">
+    <rect width="232" height="140" rx="18" fill="#0b151a" fill-opacity=".55"/>
+    <rect width="232" height="140" rx="18" fill="#ffffff" fill-opacity=".06" stroke="#bfe9e4" stroke-opacity=".2"/>
+    <path d="M66 46C66 32 132 32 132 46V94C132 108 66 108 66 94V46Z" fill="url(#teal)"/>
+    <ellipse cx="99" cy="46" rx="33" ry="11" fill="#a4ebe3"/>
+    <path d="M66 68C66 79 132 79 132 68" fill="none" stroke="#0f2b33" stroke-opacity=".35" stroke-width="3"/>
+    <path d="M66 86C66 97 132 97 132 86" fill="none" stroke="#0f2b33" stroke-opacity=".35" stroke-width="3"/>
+    <rect x="152" y="42" width="58" height="9" rx="4.5" fill="#ffffff" fill-opacity=".55"/>
+    <rect x="152" y="62" width="42" height="7" rx="3.5" fill="#ffffff" fill-opacity=".28"/>
+    <rect x="152" y="80" width="50" height="7" rx="3.5" fill="#e9c46a" fill-opacity=".8"/>
+  </g>
+
+  <!-- Ferramenta 3: código e testes -->
+  <g transform="translate(108 242)">
+    <rect width="232" height="116" rx="18" fill="#0b151a" fill-opacity=".55"/>
+    <rect width="232" height="116" rx="18" fill="#ffffff" fill-opacity=".06" stroke="#bfe9e4" stroke-opacity=".2"/>
+    <circle cx="28" cy="28" r="6" fill="#e76f51"/>
+    <circle cx="46" cy="28" r="6" fill="#e9c46a"/>
+    <circle cx="64" cy="28" r="6" fill="#57c7b8"/>
+    <g font-family="Consolas, Monaco, monospace" font-size="17" font-weight="700">
+      <text x="24" y="66" fill="#57c7b8">&lt;/&gt;</text>
+      <text x="88" y="66" fill="#dbe7eb">test_etl.py</text>
+      <text x="24" y="94" fill="#e9c46a">✔ 12 passed</text>
+    </g>
+  </g>
+
+  <!-- Ferramenta 4: nuvem e deploy -->
+  <g transform="translate(460 242)">
+    <rect width="232" height="116" rx="18" fill="#0b151a" fill-opacity=".55"/>
+    <rect width="232" height="116" rx="18" fill="#ffffff" fill-opacity=".06" stroke="#bfe9e4" stroke-opacity=".2"/>
+    <path d="M78 78H156C172 78 180 68 180 56C180 44 170 36 158 37C151 22 131 18 118 28C108 17 88 22 85 38C70 37 58 48 60 62C61 72 68 78 78 78Z" fill="url(#teal)"/>
+    <path d="M118 108V84M118 84L106 96M118 84L130 96" fill="none" stroke="#e9c46a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="190" y="64" font-family="Consolas, Monaco, monospace" font-size="14" font-weight="700" fill="#dbe7eb">deploy</text>
+  </g>
+
+  <!-- Núcleo -->
+  <g transform="translate(400 210)">
+    <circle r="34" fill="#0b151a" stroke="#bfe9e4" stroke-opacity=".3" stroke-width="2"/>
+    <circle r="24" fill="url(#teal)"/>
+    <path d="M-11 2L-3 10L12 -8" fill="none" stroke="#0b151a" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
